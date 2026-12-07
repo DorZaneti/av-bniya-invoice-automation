@@ -107,7 +107,9 @@ async function main() {
   let fieldOk = 0, fieldAll = 0, statusOk = 0, tokensIn = 0, tokensOut = 0;
   const table: string[] = [];
 
-  for (const row of rows) {
+  for (const [n, row] of rows.entries()) {
+    process.stderr.write(`[${n + 1}/${rows.length}] ${row.file} … `);
+    const t0 = Date.now();
     const email = ctxData.emails[row.email];
     let docs: ExtractedDocument[];
     let meta: Record<string, unknown> = {};
@@ -126,7 +128,9 @@ async function main() {
         tokensIn += res.usage.input_tokens; tokensOut += res.usage.output_tokens;
         meta = { model: res.model, latencyMs: res.latencyMs, usage: res.usage };
       }
+      process.stderr.write(`done (${((Date.now() - t0) / 1000).toFixed(1)}s)\n`);
     } catch (err) {
+      process.stderr.write(`failed\n`);
       table.push(`| ${row.file} | ❌ ERROR | ${(err as Error).message} |`);
       out.push({ file: row.file, error: (err as Error).message });
       continue;
