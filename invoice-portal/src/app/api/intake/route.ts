@@ -16,8 +16,9 @@ function fail(status: number, stage: string, error: string, retryable: boolean) 
 }
 
 function authorized(req: Request): boolean {
-  const expected = process.env.INTAKE_SECRET;
-  const got = req.headers.get("x-intake-secret");
+  // trim(): a secret pasted into the Vercel UI or a .env file often carries a trailing space/newline
+  const expected = process.env.INTAKE_SECRET?.trim();
+  const got = req.headers.get("x-intake-secret")?.trim();
   if (!expected || !got) return false;
   const a = Buffer.from(expected), b = Buffer.from(got);
   return a.length === b.length && timingSafeEqual(a, b);
