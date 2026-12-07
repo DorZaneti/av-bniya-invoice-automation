@@ -54,8 +54,10 @@ export async function extractInvoices(input: ExtractInput, client = new Anthropi
     });
   } catch (err) {
     const status = (err as { status?: number }).status;
-    const retryable = status === undefined || status === 429 || status >= 500;
-    throw new ExtractionError(`Claude API call failed (${status ?? "network"}): ${(err as Error).message}`, retryable);
+    const isConnection = err instanceof Anthropic.APIConnectionError;
+    const retryable = isConnection || status === 429 || (status !== undefined && status >= 500);
+    const kind = status ?? (isConnection ? "network" : "client");
+    throw new ExtractionError(`Claude API call failed (${kind}): ${(err as Error).message}`, retryable);
   }
 
   const toolUse = msg.content.find((b) => b.type === "tool_use" && b.name === RECORD_INVOICES_TOOL.name);

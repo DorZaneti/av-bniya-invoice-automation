@@ -75,7 +75,26 @@ function compare(got: ExtractedDocument, want: ExpectedDoc): Check[] {
   ];
 }
 
+function assertApiKey() {
+  if (MOCK) return;
+  const key = process.env.ANTHROPIC_API_KEY?.trim();
+  const envFile = path.join(process.cwd(), ".env");
+  if (!key || key === "sk-ant-..." || !key.startsWith("sk-ant-")) {
+    console.error(
+      [
+        "\n✖ ANTHROPIC_API_KEY is not set.",
+        `  .env file at ${envFile}: ${fs.existsSync(envFile) ? "found" : "NOT FOUND"}`,
+        key ? "  The value does not look like an Anthropic key (should start with sk-ant-)." : "  The variable is empty or missing.",
+        "  Fix: in invoice-portal/, create .env with one line:  ANTHROPIC_API_KEY=sk-ant-...",
+        "  (run the command from the invoice-portal folder; no quotes, no spaces around =)\n",
+      ].join("\n"),
+    );
+    process.exit(2);
+  }
+}
+
 async function main() {
+  assertApiKey();
   const rows = expected.filter((r) => !only || only.some((o) => r.file.startsWith(o)));
   const out: unknown[] = [];
   let fieldOk = 0, fieldAll = 0, statusOk = 0, tokensIn = 0, tokensOut = 0;
