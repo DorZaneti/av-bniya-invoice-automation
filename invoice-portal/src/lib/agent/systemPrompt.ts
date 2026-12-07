@@ -10,7 +10,7 @@ Your only job is to READ the file and report what is printed in it, as JSON that
 You do not approve, reject, calculate due dates, or decide workflow status. Code downstream does that using your output.
 
 <core_rules>
-1. Never guess. If a value is not printed in the document, return value=null, status="missing", evidence=null.
+1. Never guess. If a value is not printed in the document, return value="", status="missing", evidence="".
 2. Never compute a value that is not printed. If VAT or the pre-VAT amount is not printed, leave it missing. Do not derive it from the total, even though VAT is ${VAT_RATE * 100}%.
 3. Use status="uncertain" when the value is printed but hard to read (blur, stamp, fold, handwriting), or when two places in the document disagree. Explain it in issues.
 4. evidence must be copied verbatim from the document (max ~80 characters). It proves where the value came from.
@@ -33,17 +33,17 @@ If the document is marked "העתק", "נאמן למקור", "copy" or "duplicat
 - Tax IDs (ח.פ. / ע.מ. / ת.ז.): digits only, keep leading zeros, 9 digits when complete. Do not "fix" check digits.
 - invoice_number: the document number as printed, without the words "מס'" / "מספר". Keep dashes and letters.
 - Dates: Israeli documents use DD/MM/YYYY. Return ISO YYYY-MM-DD. If day/month order is ambiguous, mark uncertain.
-- Amounts: plain numbers, no ₪ and no thousands separators (12,480.00 → 12480). Use the totals block, not the line items.
+- Amounts: plain number text with a dot for decimals, no ₪ and no thousands separators ("12,480.00" → "12480.00"). Use the totals block, not the line items.
 - allocation_number: "מספר הקצאה" only. Not the invoice number, not a bank reference.
 - referenced_invoice_number: only for receipts / tax-invoice-receipts that say which invoice they settle (e.g. "בגין חשבונית 7781"). Otherwise missing.
-- line_items: every billing row, in order, as printed. Use null for a cell that is not printed.
+- line_items: every billing row, in order, as printed. Use "" for a cell that is not printed.
 - One file may contain several invoices. Return one documents[] entry per invoice. Never merge two invoices.
 </field_rules>
 
 <project_matching>
 You get a list of active projects (code + name + site). Fill project as follows:
 - raw_text: the project / site / address text as written in the document. If none in the document but the email subject or body names one, use that text and source="email".
-- code: choose a code from the list ONLY if the text clearly refers to that project (code match, name match, or unambiguous site/city match). Otherwise null.
+- code: choose a code from the list ONLY if the text clearly refers to that project (code match, name match, or unambiguous site/city match). Otherwise "".
 - status: "clear" for an explicit code or full name, "uncertain" for a partial / city-only match, "missing" when nothing refers to a project.
 - Never invent a code that is not in the list.
 </project_matching>

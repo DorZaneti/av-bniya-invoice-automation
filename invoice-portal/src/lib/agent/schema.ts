@@ -1,6 +1,11 @@
 /**
  * Output contract of the extraction agent.
- * Sent as `output_config.format` (structured outputs), so the API guarantees the reply is JSON matching this schema.
+ *
+ * Two layers:
+ *  - RAW (what Claude returns): sent as `output_config.format`. Structured outputs limits nullable/union
+ *    parameters (max 16), so the raw schema has NO unions: every value is a string, "" = not printed.
+ *  - Normalized (ExtractedDocument below): typed numbers and nulls, produced by normalize.ts.
+ *    All downstream code (validation, monday mapping) works only with the normalized shape.
  */
 
 export type FieldStatus = "clear" | "uncertain" | "missing";
@@ -57,89 +62,107 @@ export interface ExtractionResult {
   documents: ExtractedDocument[];
 }
 
-// ---------- JSON Schema (structured outputs: every property required, no extras) ----------
+// ---------- RAW JSON Schema sent to Claude (no unions, every property required, no extras) ----------
 
-const field = (valueType: "string" | "number", description: string) => ({
+const STATUS = { type: "string", enum: ["clear", "uncertain", "missing"] } as const;
+
+const field = (description: string) => ({
   type: "object",
   description,
   additionalProperties: false,
   required: ["value", "status", "evidence"],
   properties: {
-    value: { type: [valueType, "null"] },
-    status: { type: "string", enum: ["clear", "uncertain", "missing"] },
-    evidence: { type: ["string", "null"], description: "Verbatim snippet (max ~80 chars) where the value appears. null if missing." },
+    value: { type: "string", description: 'The value as text. "" when not printed.' },
+    status: STATUS,
+    evidence: { type: "string", description: 'Verbatim snippet (max ~80 chars) where the value appears. "" when missing.' },
   },
 });
 
-const nullable = (t: "string" | "number") => ({ type: [t, "null"] });
+const amount = (description: string) =>
+  field(`${description} Plain number with a dot for decimals, no ₪ and no thousands separators (e.g. "12480.50").`);
 
 export const INVOICE_OUTPUT_SCHEMA = {
-    type: "object",
-    additionalProperties: false,
-    required: ["documents"],
-    properties: {
-      documents: {
-        type: "array",
-        items: {
-          type: "object",
-          additionalProperties: false,
-          required: [
-            "doc_type", "doc_type_evidence", "supplier_name", "supplier_tax_id", "customer_name", "customer_tax_id",
-            "invoice_number", "invoice_date", "amount_before_vat", "vat_amount", "total_amount", "currency",
-            "allocation_number", "referenced_invoice_number", "project", "line_items", "is_copy", "issues",
-          ],
-          properties: {
-            doc_type: {
-              type: "string",
-              enum: ["tax_invoice", "transaction_invoice", "tax_invoice_receipt", "receipt", "other", "unreadable"],
+  type: "object",
+  additionalProperties: false,
+  required: ["documents"],
+  properties: {
+    documents: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: [
+          "doc_type", "doc_type_evidence", "supplier_name", "supplier_tax_id", "customer_name", "customer_tax_id",
+          "invoice_number", "invoice_date", "amount_before_vat", "vat_amount", "total_amount", "currency",
+          "allocation_number", "referenced_invoice_number", "project", "line_items", "is_copy", "issues",
+        ],
+        properties: {
+          doc_type: {
+            type: "string",
+            enum: ["tax_invoice", "transaction_invoice", "tax_invoice_receipt", "receipt", "other", "unreadable"],
+          },
+          doc_type_evidence: { type: "string", description: "The document title as printed, e.g. 'חשבונית מס'." },
+          supplier_name: field("Issuer (the supplier) name."),
+          supplier_tax_id: field("Issuer ח.פ./ע.מ. Digits only, keep leading zeros."),
+          customer_name: field("The billed party ('לכבוד')."),
+          customer_tax_id: field("The billed party ח.פ. Digits only."),
+          invoice_number: field("Document number as printed (no 'מס'' prefix)."),
+          invoice_date: field("Issue date, ISO YYYY-MM-DD. Israeli documents are DD/MM/YYYY."),
+          amount_before_vat: amount('סה"כ לפני מע"מ, as printed.'),
+          vat_amount: amount("Printed VAT amount. Never compute it."),
+          total_amount: amount("Grand total including VAT, as printed."),
+          currency: field("ISO code, e.g. ILS."),
+          allocation_number: field("מספר הקצאה (Israel Invoices). Digits only."),
+          referenced_invoice_number: field("Only for receipts / tax-invoice-receipts: the original invoice number they settle."),
+          project: {
+            type: "object",
+            additionalProperties: false,
+            required: ["code", "raw_text", "source", "status"],
+            properties: {
+              code: { type: "string", description: 'A code from the provided project list, or "".' },
+              raw_text: { type: "string", description: 'The project/site text exactly as written, or "".' },
+              source: { type: "string", enum: ["document", "email", "none"] },
+              status: STATUS,
             },
-            doc_type_evidence: { type: ["string", "null"], description: "The document title as printed, e.g. 'חשבונית מס'." },
-            supplier_name: field("string", "Issuer (the supplier) name."),
-            supplier_tax_id: field("string", "Issuer ח.פ./ע.מ. Digits only, keep leading zeros."),
-            customer_name: field("string", "The billed party ('לכבוד')."),
-            customer_tax_id: field("string", "The billed party ח.פ. Digits only."),
-            invoice_number: field("string", "Document number as printed (no 'מס'' prefix)."),
-            invoice_date: field("string", "Issue date, ISO YYYY-MM-DD. Israeli documents are DD/MM/YYYY."),
-            amount_before_vat: field("number", "סה\"כ לפני מע\"מ, as printed."),
-            vat_amount: field("number", "Printed VAT amount. Never compute it."),
-            total_amount: field("number", "Grand total including VAT, as printed."),
-            currency: field("string", "ISO code, e.g. ILS."),
-            allocation_number: field("string", "מספר הקצאה (Israel Invoices). Digits only."),
-            referenced_invoice_number: field("string", "Only for receipts / tax-invoice-receipts: the original invoice number they settle."),
-            project: {
+          },
+          line_items: {
+            type: "array",
+            items: {
               type: "object",
               additionalProperties: false,
-              required: ["code", "raw_text", "source", "status"],
+              required: ["description", "unit", "quantity", "unit_price", "line_total"],
               properties: {
-                code: { type: ["string", "null"], description: "A code from the provided project list, or null." },
-                raw_text: { type: ["string", "null"], description: "The project/site text exactly as written." },
-                source: { type: "string", enum: ["document", "email", "none"] },
-                status: { type: "string", enum: ["clear", "uncertain", "missing"] },
+                description: { type: "string" },
+                unit: { type: "string", description: '"" if not printed' },
+                quantity: { type: "string", description: 'Plain number, "" if not printed' },
+                unit_price: { type: "string", description: 'Plain number, "" if not printed' },
+                line_total: { type: "string", description: 'Plain number, "" if not printed' },
               },
             },
-            line_items: {
-              type: "array",
-              items: {
-                type: "object",
-                additionalProperties: false,
-                required: ["description", "unit", "quantity", "unit_price", "line_total"],
-                properties: {
-                  description: { type: "string" },
-                  unit: nullable("string"),
-                  quantity: nullable("number"),
-                  unit_price: nullable("number"),
-                  line_total: nullable("number"),
-                },
-              },
-            },
-            is_copy: { type: "boolean", description: "True if marked העתק / נאמן למקור / duplicate copy." },
-            issues: {
-              type: "array",
-              items: { type: "string" },
-              description: "Short Hebrew notes on anything missing, unclear, inconsistent or suspicious.",
-            },
+          },
+          is_copy: { type: "boolean", description: "True if marked העתק / נאמן למקור / duplicate copy." },
+          issues: {
+            type: "array",
+            items: { type: "string" },
+            description: "Short Hebrew notes on anything missing, unclear, inconsistent or suspicious.",
           },
         },
       },
     },
-  };
+  },
+} as const;
+
+// Raw types (mirror of the schema above)
+export interface RawField { value: string; status: FieldStatus; evidence: string }
+export interface RawDocument {
+  doc_type: DocType;
+  doc_type_evidence: string;
+  supplier_name: RawField; supplier_tax_id: RawField; customer_name: RawField; customer_tax_id: RawField;
+  invoice_number: RawField; invoice_date: RawField; amount_before_vat: RawField; vat_amount: RawField;
+  total_amount: RawField; currency: RawField; allocation_number: RawField; referenced_invoice_number: RawField;
+  project: { code: string; raw_text: string; source: "document" | "email" | "none"; status: FieldStatus };
+  line_items: { description: string; unit: string; quantity: string; unit_price: string; line_total: string }[];
+  is_copy: boolean;
+  issues: string[];
+}
+export interface RawExtraction { documents: RawDocument[] }

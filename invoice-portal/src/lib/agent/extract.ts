@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { CLAUDE_MODEL } from "../config";
-import { INVOICE_OUTPUT_SCHEMA, type ExtractionResult } from "./schema";
+import { INVOICE_OUTPUT_SCHEMA, type ExtractionResult, type RawExtraction } from "./schema";
+import { normalizeExtraction } from "./normalize";
 import { SYSTEM_PROMPT, buildUserText, type EmailContext, type ProjectRef } from "./systemPrompt";
 
 export type SupportedMediaType = "application/pdf" | "image/jpeg" | "image/png" | "image/webp" | "image/gif";
@@ -68,13 +69,14 @@ export async function extractInvoices(input: ExtractInput, client = new Anthropi
     .filter((b): b is Anthropic.TextBlock => b.type === "text")
     .map((b) => b.text)
     .join("");
-  let result: ExtractionResult;
+  let raw: RawExtraction;
   try {
-    result = JSON.parse(text) as ExtractionResult;
+    raw = JSON.parse(text) as RawExtraction;
   } catch {
     throw new ExtractionError(`Reply is not valid JSON (stop_reason=${msg.stop_reason}): ${text.slice(0, 200)}`, false);
   }
-  if (!Array.isArray(result?.documents)) throw new ExtractionError("Malformed output: documents[] missing", false);
+  if (!Array.isArray(raw?.documents)) throw new ExtractionError("Malformed output: documents[] missing", false);
+  const result: ExtractionResult = normalizeExtraction(raw);
 
   return {
     result,

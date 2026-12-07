@@ -11,7 +11,8 @@ import "dotenv/config";
 import fs from "node:fs";
 import path from "node:path";
 import { extractInvoices, mediaTypeFromFileName } from "../src/lib/agent/extract";
-import type { ExtractedDocument, Field } from "../src/lib/agent/schema";
+import type { ExtractedDocument, RawDocument, RawField } from "../src/lib/agent/schema";
+import { normalizeDocument } from "../src/lib/agent/normalize";
 import { invoiceNumberKey, reviewNotes, validateDocument } from "../src/lib/validation/validate";
 import { parseIsoDate } from "../src/lib/validation/dates";
 import { normalizeTaxId } from "../src/lib/validation/taxId";
@@ -37,20 +38,26 @@ const today = parseIsoDate(ctxData.today)!;
 // In-memory stand-in for the monday invoices board, so duplicates / receipt matching work across files.
 const registry: { itemId: string; taxId: string; key: string }[] = [];
 
-const f = <T>(value: T | null, evidence = "mock"): Field<T> =>
-  value === null ? { value: null, status: "missing", evidence: null } : { value, status: "clear", evidence };
+// Mock = a perfect RAW model reply built from ground truth, passed through the real normalizer.
+const r = (value: string | number | null): RawField =>
+  value === null ? { value: "", status: "missing", evidence: "" } : { value: String(value), status: "clear", evidence: String(value) };
 
 function mockExtraction(e: ExpectedDoc): ExtractedDocument {
-  return {
-    doc_type: e.doc_type as ExtractedDocument["doc_type"], doc_type_evidence: e.doc_type,
-    supplier_name: f(e.supplier_name), supplier_tax_id: f(e.supplier_tax_id),
-    customer_name: f('אב בנייה וניהול פרויקטים בע"מ'), customer_tax_id: f("515000123"),
-    invoice_number: f(e.invoice_number), invoice_date: f(e.invoice_date),
-    amount_before_vat: f(e.amount_before_vat), vat_amount: f(e.vat_amount), total_amount: f(e.total_amount),
-    currency: f("ILS"), allocation_number: f(e.allocation_number), referenced_invoice_number: f(e.referenced_invoice_number),
-    project: { code: e.project_code, raw_text: e.project_raw, source: e.project_raw ? "document" : "none", status: e.project_code ? "clear" : "missing" },
-    line_items: e.line_items, is_copy: e.is_copy, issues: [],
+  const raw: RawDocument = {
+    doc_type: e.doc_type as RawDocument["doc_type"], doc_type_evidence: e.doc_type,
+    supplier_name: r(e.supplier_name), supplier_tax_id: r(e.supplier_tax_id),
+    customer_name: r('אב בנייה וניהול פרויקטים בע"מ'), customer_tax_id: r("515000123"),
+    invoice_number: r(e.invoice_number), invoice_date: r(e.invoice_date),
+    amount_before_vat: r(e.amount_before_vat), vat_amount: r(e.vat_amount), total_amount: r(e.total_amount),
+    currency: r("ILS"), allocation_number: r(e.allocation_number), referenced_invoice_number: r(e.referenced_invoice_number),
+    project: { code: e.project_code ?? "", raw_text: e.project_raw ?? "", source: e.project_raw ? "document" : "none", status: e.project_code ? "clear" : "missing" },
+    line_items: e.line_items.map((l) => ({
+      description: l.description, unit: l.unit ?? "", quantity: String(l.quantity ?? ""),
+      unit_price: String(l.unit_price ?? ""), line_total: String(l.line_total ?? ""),
+    })),
+    is_copy: e.is_copy, issues: [],
   };
+  return normalizeDocument(raw);
 }
 
 // ---------- field-level comparison ----------

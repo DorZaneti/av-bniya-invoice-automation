@@ -7,11 +7,12 @@
 src/lib/config.ts                 קבועים עסקיים: ח.פ. החברה, מע"מ, סף מספר הקצאה, סטטוסים
 src/lib/agent/systemPrompt.ts     הפרומפט של הסוכן
 src/lib/agent/schema.ts           סכמת הפלט (structured outputs) וטיפוסים
+src/lib/agent/normalize.ts        המרת הפלט הגולמי (מחרוזות) לטיפוסים: מספרים ו-null
 src/lib/agent/extract.ts          הקריאה ל-Claude (claude-sonnet-5-5, output_config.format = JSON schema)
 src/lib/validation/validate.ts    כללים והחלטת סטטוס: "ה-AI קורא, הקוד מחליט"
 src/lib/validation/taxId.ts       ספרת ביקורת ח.פ./ת.ז.
 src/lib/validation/dates.ts       שוטף+N, ימי עבודה (א'–ה')
-tests/validation.test.ts          21 בדיקות יחידה
+tests/                            37 בדיקות יחידה (ולידציה, נרמול, סכמה)
 scripts/eval.ts                   הערכת הסוכן על חשבוניות הדמו
 eval/expected.json                התשובות הנכונות (ground truth)
 eval/context.json                 צילום מצב של monday (ספקים ופרויקטים) עבור ההערכה
