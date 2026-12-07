@@ -42,6 +42,9 @@ export interface IntakeDocResult {
   supplier: { itemId: string | null; created: boolean };
   /** Set for pending_pm: Make sends the approval request. */
   needsPmApproval: boolean;
+  /** The attachment was stored on the item (fileColumn). false → Make logs it; a retry of the same email re-tries the upload. */
+  fileUploaded: boolean;
+  fileError?: string;
 }
 
 export interface IntakeResponse {
@@ -55,6 +58,18 @@ export interface IntakeDeps {
   repo: IntakeRepo;
   extract: (input: ExtractInput) => Promise<{ result: ExtractionResult; usage?: { input_tokens: number; output_tokens: number } }>;
   today?: Date;
+}
+
+/** Upload the attachment; never throws – a failed upload must not lose the already-created item. */
+async function storeFile(repo: IntakeRepo, req: IntakeRequest, itemId: string, column: string): Promise<{ fileUploaded: boolean; fileError?: string }> {
+  try {
+    await repo.attachFile(itemId, column, req.fileName, req.fileBase64, req.mediaType);
+    return { fileUploaded: true };
+  } catch (err) {
+    const msg = (err as Error).message;
+    await repo.addUpdate(itemId, `⚠️ העלאת הקובץ ${req.fileName} נכשלה: ${msg}. שליחה חוזרת של המייל תנסה שוב.`).catch(() => {});
+    return { fileUploaded: false, fileError: msg };
+  }
 }
 
 const docRef = (req: IntakeRequest, i: number) => `${req.messageId}#${req.attachmentIndex}#${i}`;
@@ -116,12 +131,15 @@ export async function processAttachment(req: IntakeRequest, deps: IntakeDeps): P
   // (e.g. Make retried after a timeout). Do not call Claude again.
   const existing = await repo.findInvoiceBy("source_ref", docRef(req, 0));
   if (existing) {
+    // Self-healing: a previous run created the item but the upload failed → try the upload again.
+    const file = existing.hasFile ? { fileUploaded: true } : await storeFile(repo, req, existing.itemId, INVOICE_COLS.invoiceFile);
     return {
       ok: true, sourceRef: sourceRefBase,
       documents: [{
         index: 0, action: "skipped_already_processed", itemId: existing.itemId, itemName: existing.name,
-        fileColumn: INVOICE_COLS.invoiceFile, status: existing.status ?? "", statusCode: "processing",
+        fileColumn: INVOICE_COLS.invoiceFile, status: existing.status ?? "", statusCode: statusCodeOf(existing.status),
         blocking: [], warnings: ["הקובץ כבר עובד בעבר – דילוג"], supplier: { itemId: null, created: false }, needsPmApproval: false,
+        ...file,
       }],
     };
   }
@@ -164,10 +182,11 @@ export async function processAttachment(req: IntakeRequest, deps: IntakeDeps): P
         `📥 התקבלה במייל חשבונית מס קבלה ${doc.invoice_number.value ?? ""} מ-${req.from}.` +
           (wasAwaiting ? "" : `\n⚠️ שים לב: הסטטוס הקודם היה "${original.status}" ולא "${STATUS_LABELS.paid_awaiting_receipt}".`),
       );
+      const file = await storeFile(repo, req, original.itemId, INVOICE_COLS.taxReceiptFile);
       out.push({
         index: i, action: "receipt_attached", itemId: original.itemId, itemName: original.name, fileColumn: INVOICE_COLS.taxReceiptFile,
         status: decision.statusLabel, statusCode: decision.status, blocking: [], warnings: decision.warnings,
-        supplier: { itemId: supplier?.itemId ?? null, created: false }, needsPmApproval: false,
+        supplier: { itemId: supplier?.itemId ?? null, created: false }, needsPmApproval: false, ...file,
       });
       continue;
     }
@@ -183,15 +202,22 @@ export async function processAttachment(req: IntakeRequest, deps: IntakeDeps): P
     const name = itemName(doc, supplier?.name ?? null);
     const itemId = await repo.createInvoice(name, invoiceColumns(req, doc, decision, i, supplier, project, duplicate?.itemId ?? null, today));
     await repo.createLineItems(itemId, doc.line_items.map((l) => ({ name: l.description, columnValues: lineColumnValues(l) })));
+    const file = await storeFile(repo, req, itemId, INVOICE_COLS.invoiceFile);
 
     out.push({
       index: i, action: "created", itemId, itemName: name, fileColumn: INVOICE_COLS.invoiceFile,
       status: decision.statusLabel, statusCode: decision.status, blocking: decision.blocking, warnings: decision.warnings,
       supplier: { itemId: supplier?.itemId ?? null, created: supplierCreated }, needsPmApproval: decision.status === "pending_pm",
+      ...file,
     });
   }
 
   return { ok: true, sourceRef: sourceRefBase, documents: out, usage };
+}
+
+function statusCodeOf(label: string | null): IntakeDocResult["statusCode"] {
+  const hit = (Object.entries(STATUS_LABELS) as [IntakeDocResult["statusCode"], string][]).find(([, l]) => l === label);
+  return hit ? hit[0] : "processing";
 }
 
 function emptyDoc(): ExtractedDocument {

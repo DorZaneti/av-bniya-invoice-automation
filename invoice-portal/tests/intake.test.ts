@@ -32,12 +32,19 @@ class FakeRepo implements IntakeRepo {
   lines: Record<string, NewLineItem[]> = {};
   updates: { id: string; body: string }[] = [];
   extractCalls = 0;
+  files: { id: string; column: string; name: string }[] = [];
+  failUploads = 0;
+  async attachFile(id: string, column: string, name: string) {
+    if (this.failUploads > 0) { this.failUploads--; throw new Error("boom"); }
+    this.files.push({ id, column, name });
+    const inv = this.invoices.find((i) => i.id === id); if (inv) inv.cv.__file = name;
+  }
   async listProjects() { return [{ itemId: "22", code: "P-102", name: "פארק העסקים יקנעם" }]; }
   async findSupplierByTaxId(t: string) { return this.suppliers.find((s) => s.taxId === t) ?? null; }
   async createSupplier(name: string, taxId: string) { const s = { itemId: String(100 + this.suppliers.length), name, taxId, paymentTerms: null }; this.suppliers.push(s); return s; }
   async findInvoiceBy(column: string, value: string): Promise<InvoiceRef | null> {
     const i = this.invoices.find((x) => x.cv[column] === value);
-    return i ? { itemId: i.id, name: i.name, status: (i.cv[INVOICE_COLS.status] as { label: string }).label } : null;
+    return i ? { itemId: i.id, name: i.name, status: (i.cv[INVOICE_COLS.status] as { label: string }).label, hasFile: !!i.cv.__file } : null;
   }
   async createInvoice(name: string, cv: Record<string, unknown>) { const id = String(1000 + this.invoices.length); this.invoices.push({ id, name, cv }); return id; }
   async createLineItems(p: string, l: NewLineItem[]) { this.lines[p] = l; return l.length; }
@@ -56,6 +63,33 @@ function deps(repo: FakeRepo, docs: ExtractedDocument[]) {
     extract: async () => { repo.extractCalls++; return { result: { documents: docs } }; },
   };
 }
+
+describe("processAttachment – files", () => {
+  it("uploads the attachment to invoice_file of the new item", async () => {
+    const repo = new FakeRepo();
+    const r = await processAttachment(req(), deps(repo, [doc()]));
+    expect(r.documents[0].fileUploaded).toBe(true);
+    expect(repo.files).toEqual([{ id: "1000", column: "invoice_file", name: "a.pdf" }]);
+  });
+  it("a failed upload keeps the item, reports it, and the retry of the same email heals it", async () => {
+    const repo = new FakeRepo();
+    repo.failUploads = 1;
+    const r1 = await processAttachment(req(), deps(repo, [doc()]));
+    expect(r1.documents[0]).toMatchObject({ action: "created", fileUploaded: false });
+    expect(repo.updates[0].body).toContain("העלאת הקובץ");
+    const r2 = await processAttachment(req(), deps(repo, [doc()]));
+    expect(r2.documents[0]).toMatchObject({ action: "skipped_already_processed", fileUploaded: true, statusCode: "pending_pm" });
+    expect(repo.files).toHaveLength(1);
+    expect(repo.extractCalls).toBe(1);
+  });
+  it("a tax receipt is stored in tax_receipt_file of the original invoice", async () => {
+    const repo = new FakeRepo();
+    await processAttachment(req(), deps(repo, [doc()]));
+    const receipt = doc({ doc_type: "tax_invoice_receipt", invoice_number: f("9120"), referenced_invoice_number: f("7781"), invoice_date: f("2026-12-06") });
+    await processAttachment(req({ messageId: "m9@mail", fileName: "r.pdf" }), deps(repo, [receipt]));
+    expect(repo.files.at(-1)).toEqual({ id: "1000", column: "tax_receipt_file", name: "r.pdf" });
+  });
+});
 
 describe("processAttachment", () => {
   it("creates an invoice with supplier, project, due date, line items", async () => {

@@ -8,7 +8,7 @@ import type { ProjectRef } from "../agent/systemPrompt";
 
 export interface ProjectRow extends ProjectRef { itemId: string }
 export interface SupplierRow { itemId: string; name: string; taxId: string; paymentTerms: string | null }
-export interface InvoiceRef { itemId: string; name: string; status: string | null }
+export interface InvoiceRef { itemId: string; name: string; status: string | null; hasFile: boolean }
 export interface NewLineItem { name: string; columnValues: Record<string, unknown> }
 
 export interface IntakeRepo {
@@ -20,6 +20,7 @@ export interface IntakeRepo {
   createLineItems(parentId: string, lines: NewLineItem[]): Promise<number>;
   updateInvoice(itemId: string, columnValues: Record<string, unknown>): Promise<void>;
   addUpdate(itemId: string, body: string): Promise<void>;
+  attachFile(itemId: string, columnId: string, fileName: string, base64: string, mimeType: string): Promise<void>;
 }
 
 type ItemsPage = { boards: { items_page: { items: { id: string; name: string; column_values: { id: string; text: string | null }[] }[] } }[] };
@@ -68,8 +69,8 @@ export function createMondayRepo(client: MondayClient): IntakeRepo {
     },
 
     async findInvoiceBy(column, value) {
-      const i = await findOne(BOARDS.invoices, column, value, [column, INVOICE_COLS.status]);
-      return i ? { itemId: i.id, name: i.name, status: col(i, INVOICE_COLS.status) } : null;
+      const i = await findOne(BOARDS.invoices, column, value, [column, INVOICE_COLS.status, INVOICE_COLS.invoiceFile]);
+      return i ? { itemId: i.id, name: i.name, status: col(i, INVOICE_COLS.status), hasFile: !!col(i, INVOICE_COLS.invoiceFile) } : null;
     },
 
     async createInvoice(name, columnValues) {
@@ -100,6 +101,10 @@ export function createMondayRepo(client: MondayClient): IntakeRepo {
         `mutation($board: ID!, $item: ID!, $cv: JSON!) { change_multiple_column_values(board_id: $board, item_id: $item, column_values: $cv) { id } }`,
         { board: BOARDS.invoices, item: itemId, cv: JSON.stringify(columnValues) },
       );
+    },
+
+    async attachFile(itemId, columnId, fileName, base64, mimeType) {
+      await client.uploadFile(itemId, columnId, fileName, Buffer.from(base64, "base64"), mimeType);
     },
 
     async addUpdate(itemId, body) {

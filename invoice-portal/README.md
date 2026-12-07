@@ -55,6 +55,6 @@ npm run eval -- --only 05,07  # רק חלק מהקבצים
   "receivedAt": "2026-12-07T10:00:00Z", "attachmentIndex": 0, "fileName": "inv.pdf", "fileBase64": "..." }
 ```
 תשובת 200: `documents[]`. לכל מסמך מוחזרים `action` (`created` / `receipt_attached` / `skipped_already_processed`), `itemId`,
-`fileColumn` (העמודה שאליה Make מעלה את הקובץ), `status`, `needsPmApproval`, `blocking[]` ו-`warnings[]`.
+`fileColumn` (העמודה שאליה הקובץ הועלה), `fileUploaded`, `status`, `needsPmApproval`, `blocking[]` ו-`warnings[]`.
 שגיאות: 4xx מחזיר `retryable: false`, ו-Make רושם בלוג. ‏503 מחזיר `retryable: true`, ו-Make מנסה שוב.
 עיבוד חוזר של אותו קובץ (אותו Message-ID ואותו מספר קובץ) לא קורא שוב ל-Claude ולא יוצר כפילות.

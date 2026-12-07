@@ -8,6 +8,8 @@ export class MondayError extends Error {
 
 export interface MondayClient {
   query<T = unknown>(query: string, variables?: Record<string, unknown>): Promise<T>;
+  /** Upload a file into a file column (monday /v2/file, GraphQL multipart). Returns the asset id. */
+  uploadFile(itemId: string, columnId: string, fileName: string, data: Buffer, mimeType: string): Promise<string>;
 }
 
 export function createMondayClient(token = process.env.MONDAY_API_TOKEN, fetchImpl: typeof fetch = fetch): MondayClient {
@@ -46,6 +48,35 @@ export function createMondayClient(token = process.env.MONDAY_API_TOKEN, fetchIm
         return json.data as T;
       }
       throw lastErr instanceof MondayError ? lastErr : new MondayError(`monday unreachable: ${(lastErr as Error)?.message}`, true);
+    },
+
+    async uploadFile(itemId, columnId, fileName, data, mimeType) {
+      if (!/^\d+$/.test(itemId) || !/^[a-z0-9_]+$/i.test(columnId)) throw new MondayError("invalid item/column id for upload", false);
+      const query = `mutation ($file: File!) { add_file_to_column(item_id: ${itemId}, column_id: "${columnId}", file: $file) { id } }`;
+      let lastErr: unknown;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (attempt) await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
+        const form = new FormData();
+        form.append("query", query);
+        form.append("map", JSON.stringify({ file: "variables.file" }));
+        form.append("file", new Blob([new Uint8Array(data)], { type: mimeType }), fileName);
+        let res: Response;
+        try {
+          res = await fetchImpl("https://api.monday.com/v2/file", { method: "POST", headers: { Authorization: token }, body: form });
+        } catch (err) {
+          lastErr = err;
+          continue;
+        }
+        if (res.status === 429 || res.status >= 500) {
+          lastErr = new MondayError(`monday file upload HTTP ${res.status}`, true);
+          continue;
+        }
+        const json = (await res.json().catch(() => ({}))) as { data?: { add_file_to_column?: { id: string } }; errors?: { message: string }[]; error_message?: string };
+        const id = json.data?.add_file_to_column?.id;
+        if (!id) throw new MondayError(`monday file upload failed: ${json.errors?.map((e) => e.message).join("; ") ?? json.error_message ?? res.status}`, false, json);
+        return id;
+      }
+      throw lastErr instanceof MondayError ? lastErr : new MondayError(`monday file upload unreachable: ${(lastErr as Error)?.message}`, true);
     },
   };
 }
