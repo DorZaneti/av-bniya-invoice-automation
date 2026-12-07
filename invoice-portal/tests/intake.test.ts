@@ -4,6 +4,7 @@ import type { IntakeRepo, InvoiceRef, NewLineItem, SupplierRow } from "../src/li
 import type { ExtractedDocument, Field } from "../src/lib/agent/schema";
 import { parseIsoDate } from "../src/lib/validation/dates";
 import { INVOICE_COLS } from "../src/lib/monday/ids";
+import { extractEmail, toIsoOrUndefined } from "../src/lib/intake/normalizeEmail";
 
 const f = <T>(value: T | null): Field<T> => ({ value, status: value === null ? "missing" : "clear", evidence: value === null ? null : String(value) });
 
@@ -127,5 +128,19 @@ describe("processAttachment", () => {
     const r = await processAttachment(req(), deps(repo, []));
     expect(r.documents[0]).toMatchObject({ action: "created", statusCode: "manual_review" });
     expect(repo.invoices[0].name).toBe("ספק לא מזוהה – ללא מספר");
+  });
+});
+
+describe("email normalisation (Make mailhook values)", () => {
+  it.each([
+    ["<dorzaneti@gmail.com>", "dorzaneti@gmail.com"],
+    ['"Yossi" <yossi@beton.co.il>', "yossi@beton.co.il"],
+    ["office@barzel.example", "office@barzel.example"],
+  ])("%s → %s", (a, b) => expect(extractEmail(a)).toBe(b));
+  it("parses RFC 2822 and ISO dates, drops junk", () => {
+    expect(toIsoOrUndefined("Mon, 07 Dec 2026 14:15:43 GMT")).toBe("2026-12-07T14:15:43.000Z");
+    expect(toIsoOrUndefined("2026-12-07T10:00:00Z")).toBe("2026-12-07T10:00:00.000Z");
+    expect(toIsoOrUndefined("not a date")).toBeUndefined();
+    expect(toIsoOrUndefined("")).toBeUndefined();
   });
 });

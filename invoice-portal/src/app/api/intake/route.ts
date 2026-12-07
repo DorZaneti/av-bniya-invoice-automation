@@ -4,6 +4,7 @@ import { ExtractionError, extractInvoices, mediaTypeFromFileName } from "@/lib/a
 import { createMondayClient, MondayError } from "@/lib/monday/client";
 import { createMondayRepo } from "@/lib/monday/repo";
 import { processAttachment, type IntakeRequest } from "@/lib/intake/process";
+import { extractEmail, toIsoOrUndefined } from "@/lib/intake/normalizeEmail";
 
 export const runtime = "nodejs";
 export const maxDuration = 300; // Claude on a multi-page PDF can take a while
@@ -55,10 +56,10 @@ export async function POST(req: Request) {
   const request: IntakeRequest = {
     // monday text columns strip anything that looks like an HTML tag, so "<id@host>" would be stored as "".
     messageId: String(body.messageId).trim().replace(/^<|>$/g, "").replace(/[<>]/g, ""),
-    from: String(body.from).trim(),
+    from: extractEmail(String(body.from)),
     subject: body.subject ?? "",
     body: body.body ?? "",
-    receivedAt: body.receivedAt,
+    receivedAt: toIsoOrUndefined(body.receivedAt),
     attachmentIndex: Number(body.attachmentIndex ?? 0),
     fileName: body.fileName!,
     mediaType,
