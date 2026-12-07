@@ -53,7 +53,8 @@ export async function POST(req: Request) {
   if ((fileBase64.length * 3) / 4 > MAX_FILE_BYTES) return fail(413, "input", "file larger than 3.5 MB", false);
 
   const request: IntakeRequest = {
-    messageId: String(body.messageId).trim(),
+    // monday text columns strip anything that looks like an HTML tag, so "<id@host>" would be stored as "".
+    messageId: String(body.messageId).trim().replace(/^<|>$/g, "").replace(/[<>]/g, ""),
     from: String(body.from).trim(),
     subject: body.subject ?? "",
     body: body.body ?? "",

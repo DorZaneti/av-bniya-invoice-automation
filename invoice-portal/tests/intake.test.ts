@@ -45,7 +45,7 @@ class FakeRepo implements IntakeRepo {
 }
 
 const req = (over: Partial<IntakeRequest> = {}): IntakeRequest => ({
-  messageId: "<m1@mail>", from: "office@barzel.example", subject: "חשבונית", attachmentIndex: 0,
+  messageId: "m1@mail", from: "office@barzel.example", subject: "חשבונית", attachmentIndex: 0,
   fileName: "a.pdf", mediaType: "application/pdf", fileBase64: "AAAA", receivedAt: "2026-12-07T10:00:00Z", ...over,
 });
 
@@ -66,7 +66,7 @@ describe("processAttachment", () => {
     expect(cv[INVOICE_COLS.project]).toEqual({ item_ids: [22] });
     expect(cv[INVOICE_COLS.dueDate]).toEqual({ date: "2026-12-30" });
     expect(cv[INVOICE_COLS.dedupeKey]).toBe("513995027|7781");
-    expect(cv[INVOICE_COLS.sourceRef]).toBe("<m1@mail>#0#0");
+    expect(cv[INVOICE_COLS.sourceRef]).toBe("m1@mail#0#0");
     expect(repo.lines[r.documents[0].itemId]).toHaveLength(3);
     expect(repo.invoices[0].name).toBe('ברזל הצפון בע"מ – 7781');
   });
@@ -83,7 +83,7 @@ describe("processAttachment", () => {
   it("marks a re-sent invoice (new email) as duplicate, without a dedupe key", async () => {
     const repo = new FakeRepo();
     await processAttachment(req(), deps(repo, [doc()]));
-    const r = await processAttachment(req({ messageId: "<m2@mail>" }), deps(repo, [doc({ is_copy: true })]));
+    const r = await processAttachment(req({ messageId: "m2@mail" }), deps(repo, [doc({ is_copy: true })]));
     expect(r.documents[0].statusCode).toBe("duplicate");
     expect(repo.invoices[1].cv[INVOICE_COLS.duplicateOf]).toBe("1000");
     expect(repo.invoices[1].cv[INVOICE_COLS.dedupeKey]).toBeUndefined();
@@ -100,7 +100,7 @@ describe("processAttachment", () => {
     const repo = new FakeRepo();
     const r = await processAttachment(req(), deps(repo, [doc(), doc({ invoice_number: f("7782") })]));
     expect(r.documents.map((d) => d.action)).toEqual(["created", "created"]);
-    expect(repo.invoices.map((i) => i.cv[INVOICE_COLS.sourceRef])).toEqual(["<m1@mail>#0#0", "<m1@mail>#0#1"]);
+    expect(repo.invoices.map((i) => i.cv[INVOICE_COLS.sourceRef])).toEqual(["m1@mail#0#0", "m1@mail#0#1"]);
   });
 
   it("tax receipt by email updates the original invoice instead of creating a row", async () => {
@@ -108,7 +108,7 @@ describe("processAttachment", () => {
     await processAttachment(req(), deps(repo, [doc()]));
     repo.invoices[0].cv[INVOICE_COLS.status] = { label: "שולם – ממתין לחשבונית מס קבלה" };
     const receipt = doc({ doc_type: "tax_invoice_receipt", invoice_number: f("9120"), referenced_invoice_number: f("7781"), invoice_date: f("2026-12-06") });
-    const r = await processAttachment(req({ messageId: "<m3@mail>" }), deps(repo, [receipt]));
+    const r = await processAttachment(req({ messageId: "m3@mail" }), deps(repo, [receipt]));
     expect(r.documents[0]).toMatchObject({ action: "receipt_attached", itemId: "1000", fileColumn: "tax_receipt_file" });
     expect(repo.invoices).toHaveLength(1);
     expect(repo.invoices[0].cv[INVOICE_COLS.status]).toEqual({ label: "שולם – התקבלה חשבונית מס קבלה" });
