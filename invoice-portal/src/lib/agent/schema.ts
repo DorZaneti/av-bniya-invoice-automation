@@ -1,7 +1,6 @@
 /**
  * Output contract of the extraction agent.
- * Claude is forced to call the `record_invoices` tool, so its answer always matches this schema
- * (strict mode = the API validates the input against the schema).
+ * Sent as `output_config.format` (structured outputs), so the API guarantees the reply is JSON matching this schema.
  */
 
 export type FieldStatus = "clear" | "uncertain" | "missing";
@@ -58,7 +57,7 @@ export interface ExtractionResult {
   documents: ExtractedDocument[];
 }
 
-// ---------- JSON Schema for the tool (strict mode: every property required, no extras) ----------
+// ---------- JSON Schema (structured outputs: every property required, no extras) ----------
 
 const field = (valueType: "string" | "number", description: string) => ({
   type: "object",
@@ -74,13 +73,7 @@ const field = (valueType: "string" | "number", description: string) => ({
 
 const nullable = (t: "string" | "number") => ({ type: [t, "null"] });
 
-export const RECORD_INVOICES_TOOL = {
-  name: "record_invoices",
-  description:
-    "Record every financial document found in the attached file. Call exactly once. " +
-    "If the file holds several invoices, return one entry per invoice.",
-  strict: true,
-  input_schema: {
+export const INVOICE_OUTPUT_SCHEMA = {
     type: "object",
     additionalProperties: false,
     required: ["documents"],
@@ -149,5 +142,4 @@ export const RECORD_INVOICES_TOOL = {
         },
       },
     },
-  },
-} as const;
+  };

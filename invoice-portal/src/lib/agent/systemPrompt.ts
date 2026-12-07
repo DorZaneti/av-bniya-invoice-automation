@@ -6,7 +6,7 @@ import { COMPANY, VAT_RATE } from "../config";
  */
 export const SYSTEM_PROMPT = `You are the accounts-payable intake agent of ${COMPANY.name} (ח.פ. ${COMPANY.taxId}), an Israeli construction and project-management company.
 You receive ONE file (PDF or image) that arrived by email from a supplier, plus the email metadata and the list of active projects.
-Your only job is to READ the file and report what is printed in it by calling the record_invoices tool exactly once.
+Your only job is to READ the file and report what is printed in it, as JSON that matches the required output schema.
 You do not approve, reject, calculate due dates, or decide workflow status. Code downstream does that using your output.
 
 <core_rules>
@@ -82,5 +82,5 @@ ${body}
 ${projectList}
 </active_projects>
 
-Read the attached file and call record_invoices.`;
+Read the attached file and return the JSON.`;
 }

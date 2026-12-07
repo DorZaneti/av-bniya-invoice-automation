@@ -6,8 +6,8 @@
 ```
 src/lib/config.ts                 קבועים עסקיים: ח.פ. החברה, מע"מ, סף מספר הקצאה, סטטוסים
 src/lib/agent/systemPrompt.ts     הפרומפט של הסוכן
-src/lib/agent/schema.ts           סכמת הכלי record_invoices (strict) וטיפוסים
-src/lib/agent/extract.ts          הקריאה ל-Claude (claude-sonnet-5-5, tool_choice מחייב)
+src/lib/agent/schema.ts           סכמת הפלט (structured outputs) וטיפוסים
+src/lib/agent/extract.ts          הקריאה ל-Claude (claude-sonnet-5-5, output_config.format = JSON schema)
 src/lib/validation/validate.ts    כללים והחלטת סטטוס: "ה-AI קורא, הקוד מחליט"
 src/lib/validation/taxId.ts       ספרת ביקורת ח.פ./ת.ז.
 src/lib/validation/dates.ts       שוטף+N, ימי עבודה (א'–ה')

@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { CLAUDE_MODEL } from "../config";
-import { RECORD_INVOICES_TOOL, type ExtractionResult } from "./schema";
+import { INVOICE_OUTPUT_SCHEMA, type ExtractionResult } from "./schema";
 import { SYSTEM_PROMPT, buildUserText, type EmailContext, type ProjectRef } from "./systemPrompt";
 
 export type SupportedMediaType = "application/pdf" | "image/jpeg" | "image/png" | "image/webp" | "image/gif";
@@ -26,7 +26,7 @@ export class ExtractionError extends Error {
 }
 
 /** Builds the exact Messages API request body. Shared with the Make export script. */
-export function buildRequest(input: ExtractInput) {
+export function buildRequest(input: ExtractInput): Anthropic.MessageCreateParamsNonStreaming {
   const fileBlock =
     input.mediaType === "application/pdf"
       ? ({ type: "document", source: { type: "base64", media_type: "application/pdf", data: input.fileBase64 } } as const)
@@ -34,10 +34,11 @@ export function buildRequest(input: ExtractInput) {
 
   return {
     model: CLAUDE_MODEL,
-    max_tokens: 4096,
+    // Room for adaptive thinking + JSON for several invoices in one file.
+    max_tokens: 16000,
     system: SYSTEM_PROMPT,
-    tools: [RECORD_INVOICES_TOOL],
-    tool_choice: { type: "tool", name: RECORD_INVOICES_TOOL.name },
+    // Structured outputs: the API guarantees the text reply is JSON matching the schema.
+    output_config: { format: { type: "json_schema", schema: INVOICE_OUTPUT_SCHEMA } },
     messages: [{ role: "user", content: [fileBlock, { type: "text", text: buildUserText(input.email, input.projects) }] }],
   };
 }
@@ -47,9 +48,9 @@ export async function extractInvoices(input: ExtractInput, client = new Anthropi
   let msg: Anthropic.Message;
   try {
     // SDK retries 408/409/429/5xx (incl. 529 overloaded) with backoff.
-    msg = await client.messages.create(buildRequest(input) as unknown as Anthropic.MessageCreateParamsNonStreaming, {
+    msg = await client.messages.create(buildRequest(input), {
       maxRetries: 3,
-      timeout: 120_000,
+      timeout: 300_000,
     });
   } catch (err) {
     const status = (err as { status?: number }).status;
@@ -59,15 +60,21 @@ export async function extractInvoices(input: ExtractInput, client = new Anthropi
     throw new ExtractionError(`Claude API call failed (${kind}): ${(err as Error).message}`, retryable);
   }
 
-  const toolUse = msg.content.find((b) => b.type === "tool_use" && b.name === RECORD_INVOICES_TOOL.name);
-  if (!toolUse || toolUse.type !== "tool_use") {
-    throw new ExtractionError(`Model did not call ${RECORD_INVOICES_TOOL.name} (stop_reason=${msg.stop_reason})`, false);
-  }
   if (msg.stop_reason === "max_tokens") {
     throw new ExtractionError("Output truncated (max_tokens) – file probably holds too many invoices", false);
   }
-  const result = toolUse.input as ExtractionResult;
-  if (!Array.isArray(result?.documents)) throw new ExtractionError("Malformed tool input: documents[] missing", false);
+  if (msg.stop_reason === "refusal") throw new ExtractionError("Model refused to process the document", false);
+  const text = msg.content
+    .filter((b): b is Anthropic.TextBlock => b.type === "text")
+    .map((b) => b.text)
+    .join("");
+  let result: ExtractionResult;
+  try {
+    result = JSON.parse(text) as ExtractionResult;
+  } catch {
+    throw new ExtractionError(`Reply is not valid JSON (stop_reason=${msg.stop_reason}): ${text.slice(0, 200)}`, false);
+  }
+  if (!Array.isArray(result?.documents)) throw new ExtractionError("Malformed output: documents[] missing", false);
 
   return {
     result,
