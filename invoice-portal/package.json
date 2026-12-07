@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "אב בנייה – supplier invoice automation: AI extraction agent, validation, supplier portal",
   "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
     "test": "vitest run",
     "typecheck": "tsc",
     "eval": "tsx scripts/eval.ts",
@@ -10,10 +13,15 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
-    "dotenv": "^18.0.10"
+    "dotenv": "^18.0.10",
+    "next": "^16.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"

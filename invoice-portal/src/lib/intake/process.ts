@@ -1,0 +1,205 @@
+/**
+ * Intake of ONE email attachment:
+ *   extract (Claude) → per document: idempotency check → supplier lookup/create → duplicate / receipt match
+ *   → validate (rules) → write to monday (item + line items, or update the original invoice for a tax receipt).
+ *
+ * Make calls this once per attachment, then uploads the file to the item ids returned here.
+ */
+import type { ExtractedDocument, ExtractionResult } from "../agent/schema";
+import type { ExtractInput } from "../agent/extract";
+import { STATUS_LABELS } from "../config";
+import { toIso, todayInIsrael } from "../validation/dates";
+import { invoiceNumberKey, reviewNotes, validateDocument, type Decision } from "../validation/validate";
+import { normalizeTaxId } from "../validation/taxId";
+import { DOC_TYPE_LABELS, INVOICE_COLS } from "../monday/ids";
+import { lineColumnValues, type IntakeRepo, type ProjectRow, type SupplierRow } from "../monday/repo";
+
+export interface IntakeRequest {
+  messageId: string;
+  from: string;
+  subject?: string;
+  body?: string;
+  receivedAt?: string; // ISO
+  attachmentIndex: number;
+  fileName: string;
+  mediaType: ExtractInput["mediaType"];
+  fileBase64: string;
+}
+
+export type IntakeAction = "created" | "receipt_attached" | "skipped_already_processed";
+
+export interface IntakeDocResult {
+  index: number;
+  action: IntakeAction;
+  itemId: string;
+  itemName: string;
+  /** Column where Make should upload the attachment ("invoice_file" or "tax_receipt_file"). */
+  fileColumn: string;
+  status: string;
+  statusCode: Decision["status"];
+  blocking: string[];
+  warnings: string[];
+  supplier: { itemId: string | null; created: boolean };
+  /** Set for pending_pm: Make sends the approval request. */
+  needsPmApproval: boolean;
+}
+
+export interface IntakeResponse {
+  ok: true;
+  sourceRef: string;
+  documents: IntakeDocResult[];
+  usage?: { input_tokens: number; output_tokens: number };
+}
+
+export interface IntakeDeps {
+  repo: IntakeRepo;
+  extract: (input: ExtractInput) => Promise<{ result: ExtractionResult; usage?: { input_tokens: number; output_tokens: number } }>;
+  today?: Date;
+}
+
+const docRef = (req: IntakeRequest, i: number) => `${req.messageId}#${req.attachmentIndex}#${i}`;
+
+function itemName(doc: ExtractedDocument, supplierName: string | null): string {
+  const who = supplierName ?? doc.supplier_name.value ?? "ספק לא מזוהה";
+  const num = doc.invoice_number.value ?? "ללא מספר";
+  return `${who} – ${num}`.slice(0, 255);
+}
+
+function projectRow(doc: ExtractedDocument, projects: ProjectRow[]): ProjectRow | null {
+  if (!doc.project.code || doc.project.status !== "clear") return null;
+  return projects.find((p) => p.code === doc.project.code) ?? null;
+}
+
+function invoiceColumns(
+  req: IntakeRequest, doc: ExtractedDocument, d: Decision, i: number, supplier: SupplierRow | null,
+  project: ProjectRow | null, duplicateOf: string | null, today: Date,
+): Record<string, unknown> {
+  const cv: Record<string, unknown> = {
+    [INVOICE_COLS.status]: { label: d.statusLabel },
+    [INVOICE_COLS.docType]: { label: DOC_TYPE_LABELS[doc.doc_type] },
+    [INVOICE_COLS.aiConfidence]: String(Math.round(d.aiScore * 100)),
+    [INVOICE_COLS.notes]: { text: reviewNotes(d) },
+    [INVOICE_COLS.stageEnteredAt]: { date: toIso(today) },
+    [INVOICE_COLS.sourceMessageId]: req.messageId,
+    [INVOICE_COLS.sourceSender]: req.from,
+    [INVOICE_COLS.sourceRef]: docRef(req, i),
+  };
+  const set = (k: string, v: unknown) => { if (v !== null && v !== undefined && v !== "") cv[k] = v; };
+  if (req.receivedAt) set(INVOICE_COLS.receivedAt, { date: req.receivedAt.slice(0, 10) });
+  if (supplier) cv[INVOICE_COLS.supplier] = { item_ids: [Number(supplier.itemId)] };
+  if (project) cv[INVOICE_COLS.project] = { item_ids: [Number(project.itemId)] };
+  if (d.status === "pending_pm") cv[INVOICE_COLS.pmApproval] = { label: "ממתין" };
+  set(INVOICE_COLS.invoiceNumber, doc.invoice_number.value);
+  if (d.normalized.invoiceDate) set(INVOICE_COLS.invoiceDate, { date: d.normalized.invoiceDate });
+  if (doc.amount_before_vat.value !== null) set(INVOICE_COLS.beforeVat, String(doc.amount_before_vat.value));
+  if (doc.vat_amount.value !== null) set(INVOICE_COLS.vat, String(doc.vat_amount.value));
+  if (doc.total_amount.value !== null) set(INVOICE_COLS.total, String(doc.total_amount.value));
+  set(INVOICE_COLS.allocation, doc.allocation_number.value);
+  if (d.dueDate) set(INVOICE_COLS.dueDate, { date: d.dueDate });
+  set(INVOICE_COLS.extractedSupplier, doc.supplier_name.value);
+  set(INVOICE_COLS.extractedTaxId, d.normalized.supplierTaxId);
+  set(INVOICE_COLS.extractedProject, doc.project.raw_text);
+  set(INVOICE_COLS.duplicateOf, duplicateOf);
+  // Duplicates do not get a key, so receipts / later duplicates always match the ORIGINAL item.
+  if (d.normalized.supplierTaxId && d.normalized.invoiceNumberKey && d.route === "invoice" && d.status !== "duplicate") {
+    set(INVOICE_COLS.dedupeKey, `${d.normalized.supplierTaxId}|${d.normalized.invoiceNumberKey}`);
+  }
+  return cv;
+}
+
+export async function processAttachment(req: IntakeRequest, deps: IntakeDeps): Promise<IntakeResponse> {
+  const { repo } = deps;
+  const today = deps.today ?? todayInIsrael();
+  const sourceRefBase = `${req.messageId}#${req.attachmentIndex}`;
+
+  // Idempotency: if document 0 of this attachment already exists, the attachment was processed before
+  // (e.g. Make retried after a timeout). Do not call Claude again.
+  const existing = await repo.findInvoiceBy("source_ref", docRef(req, 0));
+  if (existing) {
+    return {
+      ok: true, sourceRef: sourceRefBase,
+      documents: [{
+        index: 0, action: "skipped_already_processed", itemId: existing.itemId, itemName: existing.name,
+        fileColumn: INVOICE_COLS.invoiceFile, status: existing.status ?? "", statusCode: "processing",
+        blocking: [], warnings: ["הקובץ כבר עובד בעבר – דילוג"], supplier: { itemId: null, created: false }, needsPmApproval: false,
+      }],
+    };
+  }
+
+  const projects = await repo.listProjects();
+  const { result, usage } = await deps.extract({
+    fileBase64: req.fileBase64, mediaType: req.mediaType,
+    email: { from: req.from, subject: req.subject, body: req.body, fileName: req.fileName },
+    projects: projects.map(({ code, name, site }) => ({ code, name, site })),
+  });
+
+  // Empty result (model found nothing) → still one manual-review row, so the file is never lost.
+  const docs: ExtractedDocument[] = result.documents.length ? result.documents : [emptyDoc()];
+  const out: IntakeDocResult[] = [];
+
+  for (const [i, doc] of docs.entries()) {
+    const taxId = normalizeTaxId(doc.supplier_tax_id.value);
+    const isReceipt = doc.doc_type === "tax_invoice_receipt" || doc.doc_type === "receipt";
+    let supplier = taxId ? await repo.findSupplierByTaxId(taxId) : null;
+
+    // Duplicate (invoices) or original-invoice match (receipts) by "taxId|numberKey".
+    const key = invoiceNumberKey(doc.invoice_number.value);
+    const refKey = invoiceNumberKey(doc.referenced_invoice_number.value);
+    const duplicate = !isReceipt && taxId && key ? await repo.findInvoiceBy("dedupe_key", `${taxId}|${key}`) : null;
+    const original = isReceipt && taxId && refKey ? await repo.findInvoiceBy("dedupe_key", `${taxId}|${refKey}`) : null;
+
+    const decision = validateDocument(doc, {
+      today,
+      supplier: supplier ? { itemId: supplier.itemId, name: supplier.name, paymentTerms: supplier.paymentTerms } : null,
+      duplicateOfItemId: duplicate?.itemId ?? null,
+      matchedInvoiceItemId: original?.itemId ?? null,
+    });
+
+    // ---- Tax receipt matched to its invoice → update the original item, no new row ----
+    if (decision.route === "tax_receipt" && decision.status === "paid_receipt_received" && original) {
+      const wasAwaiting = original.status === STATUS_LABELS.paid_awaiting_receipt;
+      await repo.updateInvoice(original.itemId, { [INVOICE_COLS.status]: { label: STATUS_LABELS.paid_receipt_received }, [INVOICE_COLS.stageEnteredAt]: { date: toIso(today) } });
+      await repo.addUpdate(
+        original.itemId,
+        `📥 התקבלה במייל חשבונית מס קבלה ${doc.invoice_number.value ?? ""} מ-${req.from}.` +
+          (wasAwaiting ? "" : `\n⚠️ שים לב: הסטטוס הקודם היה "${original.status}" ולא "${STATUS_LABELS.paid_awaiting_receipt}".`),
+      );
+      out.push({
+        index: i, action: "receipt_attached", itemId: original.itemId, itemName: original.name, fileColumn: INVOICE_COLS.taxReceiptFile,
+        status: decision.statusLabel, statusCode: decision.status, blocking: [], warnings: decision.warnings,
+        supplier: { itemId: supplier?.itemId ?? null, created: false }, needsPmApproval: false,
+      });
+      continue;
+    }
+
+    // ---- New supplier (only for a real invoice we keep) ----
+    let supplierCreated = false;
+    if (decision.createSupplier && taxId && decision.status !== "duplicate") {
+      supplier = await repo.createSupplier(doc.supplier_name.value ?? `ספק ${taxId}`, taxId);
+      supplierCreated = true;
+    }
+
+    const project = projectRow(doc, projects);
+    const name = itemName(doc, supplier?.name ?? null);
+    const itemId = await repo.createInvoice(name, invoiceColumns(req, doc, decision, i, supplier, project, duplicate?.itemId ?? null, today));
+    await repo.createLineItems(itemId, doc.line_items.map((l) => ({ name: l.description, columnValues: lineColumnValues(l) })));
+
+    out.push({
+      index: i, action: "created", itemId, itemName: name, fileColumn: INVOICE_COLS.invoiceFile,
+      status: decision.statusLabel, statusCode: decision.status, blocking: decision.blocking, warnings: decision.warnings,
+      supplier: { itemId: supplier?.itemId ?? null, created: supplierCreated }, needsPmApproval: decision.status === "pending_pm",
+    });
+  }
+
+  return { ok: true, sourceRef: sourceRefBase, documents: out, usage };
+}
+
+function emptyDoc(): ExtractedDocument {
+  const m = { value: null, status: "missing" as const, evidence: null };
+  return {
+    doc_type: "unreadable", doc_type_evidence: null, supplier_name: m, supplier_tax_id: m, customer_name: m, customer_tax_id: m,
+    invoice_number: m, invoice_date: m, amount_before_vat: m, vat_amount: m, total_amount: m, currency: m, allocation_number: m,
+    referenced_invoice_number: m, project: { code: null, raw_text: null, source: "none", status: "missing" }, line_items: [],
+    is_copy: false, issues: ["ה-AI לא זיהה אף מסמך בקובץ"],
+  };
+}

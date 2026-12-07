@@ -1,63 +1,128 @@
 {
   "workspace_id": 8473406,
-  "users": { "dor": 122849602 },
+  "users": {
+    "dor": 122849602
+  },
   "boards": {
     "suppliers": {
       "id": 5109459886,
       "columns": {
-        "name": "name", "tax_id": "tax_id", "email": "supplier_email", "contact_name": "contact_name",
-        "phone": "contact_phone", "payment_terms": "color_mm9sqjyc", "supplier_status": "color_mm9sq698"
+        "name": "name",
+        "tax_id": "tax_id",
+        "email": "supplier_email",
+        "contact_name": "contact_name",
+        "phone": "contact_phone",
+        "payment_terms": "color_mm9sqjyc",
+        "supplier_status": "color_mm9sq698"
       },
       "items": {
-        "בטון השרון": 3415242119, "ברזל הצפון": 3415211490, "מנופי הגליל": 3415223336,
-        "אור-תק": 3415212715, "זרם אינסטלציה": 3415221514
+        "בטון השרון": 3415242119,
+        "ברזל הצפון": 3415211490,
+        "מנופי הגליל": 3415223336,
+        "אור-תק": 3415212715,
+        "זרם אינסטלציה": 3415221514
       }
     },
     "projects": {
       "id": 5109459888,
-      "columns": { "name": "name", "code": "project_code", "manager": "project_manager", "address": "site_address" },
-      "items": { "P-101": 3415183154, "P-102": 3415233489, "P-103": 3415165607 }
+      "columns": {
+        "name": "name",
+        "code": "project_code",
+        "manager": "project_manager",
+        "address": "site_address"
+      },
+      "items": {
+        "P-101": 3415183154,
+        "P-102": 3415233489,
+        "P-103": 3415165607
+      }
     },
     "invoices": {
       "id": 5109459890,
       "group": "topics",
       "columns": {
-        "name": "name", "status": "color_mm9snegz", "doc_type": "color_mm9sj9ad",
-        "pm_approval": "color_mm9sbzg9", "mgmt_approval": "color_mm9ser4",
-        "supplier": "supplier", "project": "project", "pm_mirror": "pm_mirror", "terms_mirror": "terms_mirror",
-        "supplier_email_mirror": "supplier_email_mirror", "line_items": "subtasks_mm9swnpt",
-        "invoice_file": "invoice_file", "invoice_number": "invoice_number", "invoice_date": "invoice_date",
-        "amount_before_vat": "amount_before_vat", "vat_amount": "vat_amount", "total_amount": "total_amount",
-        "allocation_number": "allocation_number", "due_date": "due_date", "ai_confidence": "ai_confidence",
-        "review_notes": "review_notes", "extracted_supplier": "extracted_supplier",
-        "extracted_tax_id": "extracted_tax_id", "extracted_project": "extracted_project",
-        "pm_approved_by": "pm_approved_by", "pm_decision_at": "pm_decision_at",
-        "mgmt_approved_by": "mgmt_approved_by", "mgmt_decision_at": "mgmt_decision_at",
-        "rejection_reason": "rejection_reason", "watermarked_file": "watermarked_file",
-        "payment_date": "payment_date", "payment_reference": "payment_reference",
-        "tax_receipt_file": "tax_receipt_file", "receipt_requested_at": "receipt_requested_at",
-        "supplier_reminders": "supplier_reminders", "pm_reminders": "pm_reminders",
-        "stage_entered_at": "stage_entered_at", "upload_token_hash": "upload_token_hash",
-        "upload_token_expires": "upload_token_expires", "approval_token_hash": "approval_token_hash",
-        "source_message_id": "source_message_id", "source_sender": "source_sender",
-        "received_at": "received_at", "duplicate_of": "duplicate_of"
+        "name": "name",
+        "status": "color_mm9snegz",
+        "doc_type": "color_mm9sj9ad",
+        "pm_approval": "color_mm9sbzg9",
+        "mgmt_approval": "color_mm9ser4",
+        "supplier": "supplier",
+        "project": "project",
+        "pm_mirror": "pm_mirror",
+        "terms_mirror": "terms_mirror",
+        "supplier_email_mirror": "supplier_email_mirror",
+        "line_items": "subtasks_mm9swnpt",
+        "invoice_file": "invoice_file",
+        "invoice_number": "invoice_number",
+        "invoice_date": "invoice_date",
+        "amount_before_vat": "amount_before_vat",
+        "vat_amount": "vat_amount",
+        "total_amount": "total_amount",
+        "allocation_number": "allocation_number",
+        "due_date": "due_date",
+        "ai_confidence": "ai_confidence",
+        "review_notes": "review_notes",
+        "extracted_supplier": "extracted_supplier",
+        "extracted_tax_id": "extracted_tax_id",
+        "extracted_project": "extracted_project",
+        "pm_approved_by": "pm_approved_by",
+        "pm_decision_at": "pm_decision_at",
+        "mgmt_approved_by": "mgmt_approved_by",
+        "mgmt_decision_at": "mgmt_decision_at",
+        "rejection_reason": "rejection_reason",
+        "watermarked_file": "watermarked_file",
+        "payment_date": "payment_date",
+        "payment_reference": "payment_reference",
+        "tax_receipt_file": "tax_receipt_file",
+        "receipt_requested_at": "receipt_requested_at",
+        "supplier_reminders": "supplier_reminders",
+        "pm_reminders": "pm_reminders",
+        "stage_entered_at": "stage_entered_at",
+        "upload_token_hash": "upload_token_hash",
+        "upload_token_expires": "upload_token_expires",
+        "approval_token_hash": "approval_token_hash",
+        "source_message_id": "source_message_id",
+        "source_sender": "source_sender",
+        "received_at": "received_at",
+        "duplicate_of": "duplicate_of",
+        "dedupe_key": "dedupe_key",
+        "source_ref": "source_ref"
       },
       "status_labels": [
-        "התקבלה – בעיבוד", "לבדיקה ידנית", "כפולה", "לשיוך פרויקט ידני",
-        "ממתין לאישור מנהל פרויקט", "ממתין לאישור הנהלה", "נדחה – חזר לטיפול",
-        "ממתין לתשלום", "שולם – ממתין לחשבונית מס קבלה", "שולם – התקבלה חשבונית מס קבלה"
+        "התקבלה – בעיבוד",
+        "לבדיקה ידנית",
+        "כפולה",
+        "לשיוך פרויקט ידני",
+        "ממתין לאישור מנהל פרויקט",
+        "ממתין לאישור הנהלה",
+        "נדחה – חזר לטיפול",
+        "ממתין לתשלום",
+        "שולם – ממתין לחשבונית מס קבלה",
+        "שולם – התקבלה חשבונית מס קבלה"
       ]
     },
     "line_items": {
       "id": 5109460073,
-      "columns": { "description": "name", "qty": "qty", "unit": "unit", "unit_price": "unit_price", "line_total": "line_total" }
+      "columns": {
+        "description": "name",
+        "qty": "qty",
+        "unit": "unit",
+        "unit_price": "unit_price",
+        "line_total": "line_total"
+      }
     },
     "log": {
       "id": 5109459891,
       "columns": {
-        "event": "name", "time": "log_time", "scenario": "scenario", "details": "details",
-        "related_item": "related_item", "sender": "sender_email",
-        "level": "color_mm9sedsb", "event_type": "color_mm9syd95", "handling": "color_mm9sajj7"
+        "event": "name",
+        "time": "log_time",
+        "scenario": "scenario",
+        "details": "details",
+        "related_item": "related_item",
+        "sender": "sender_email",
+        "level": "color_mm9sedsb",
+        "event_type": "color_mm9syd95",
+        "handling": "color_mm9sajj7"
       }
     }
   }
