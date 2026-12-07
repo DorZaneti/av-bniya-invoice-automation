@@ -1,0 +1,28 @@
+{
+  "_note": "Snapshot of monday (suppliers + projects) used by the offline eval. Production reads these live from monday.",
+  "today": "2026-12-06",
+  "projects": [
+    { "code": "P-101", "name": "מגדלי הים – נתניה", "site": "רח' הים 12, נתניה" },
+    { "code": "P-102", "name": "פארק העסקים יקנעם", "site": "שד' רבין 40, יקנעם עילית" },
+    { "code": "P-103", "name": "שכונת הדרים – כפר סבא", "site": "רח' הדרים 5, כפר סבא" }
+  ],
+  "suppliers": [
+    { "itemId": "3415242119", "name": "בטון השרון בע\"מ", "taxId": "514782366", "paymentTerms": "שוטף+60" },
+    { "itemId": "3415211490", "name": "ברזל הצפון בע\"מ", "taxId": "513995027", "paymentTerms": "שוטף+30" },
+    { "itemId": "3415223336", "name": "מנופי הגליל השכרות בע\"מ", "taxId": "515640217", "paymentTerms": "שוטף+45" },
+    { "itemId": "3415212715", "name": "אור-תק חשמל ותאורה בע\"מ", "taxId": "516203981", "paymentTerms": "שוטף+30" },
+    { "itemId": "3415221514", "name": "זרם אינסטלציה ומים בע\"מ", "taxId": "512870437", "paymentTerms": "שוטף+90" }
+  ],
+  "emails": {
+    "E1": { "from": "billing@beton-hasharon.example", "subject": "חשבונית 10452", "body": "שלום, מצורפת חשבונית. בברכה, יוסי" },
+    "E2": { "from": "office@barzel-hatzafon.example", "subject": "חשבונית מס 7781 – ברזל הצפון", "body": "" },
+    "E3": { "from": "rent@manofei-hagalil.example", "subject": "חשבוניות נובמבר", "body": "מצורפות שתי חשבוניות עבור השכרות נובמבר." },
+    "E4": { "from": "ortek@ortek.example", "subject": "חשבונית", "body": "צילום החשבונית מהאתר" },
+    "E5": { "from": "billing@beton-hasharon.example", "subject": "תזכורת: חשבונית 10452", "body": "שולח שוב את החשבונית, טרם קיבלנו תשלום" },
+    "E6": { "from": "zerem@zerem-water.example", "subject": "חשבון", "body": "" },
+    "E7": { "from": "info@pigumei-yashir.example", "subject": "חשבונית 556 פיגומים", "body": "" },
+    "E8": { "from": "office@barzel-hatzafon.example", "subject": "חשבונית 7802", "body": "" },
+    "E9": { "from": "ortek@ortek.example", "subject": "חשבונית 2026-131", "body": "" },
+    "U1": { "from": "upload-portal", "subject": "העלאת חשבונית מס קבלה", "body": "" }
+  }
+}

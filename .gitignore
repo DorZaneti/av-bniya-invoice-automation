@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.local
+eval/results/
+.next/
+.vercel/
+.DS_Store
+Thumbs.db
+__pycache__/
+.idea/

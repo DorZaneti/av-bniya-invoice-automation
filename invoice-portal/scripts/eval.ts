@@ -1,0 +1,160 @@
+/**
+ * Agent evaluation: runs the extraction agent + validator on every sample invoice and compares to ground truth.
+ *
+ *   npm run eval          → live: calls Claude (needs ANTHROPIC_API_KEY in .env)
+ *   npm run eval:mock     → offline: feeds a perfect extraction built from expected.json (tests the validator only)
+ *   npm run eval -- --only 05,07   → subset
+ *
+ * Writes eval/results/<timestamp>.json (raw model output + decisions) and prints a scorecard.
+ */
+import "dotenv/config";
+import fs from "node:fs";
+import path from "node:path";
+import { extractInvoices, mediaTypeFromFileName } from "../src/lib/agent/extract";
+import type { ExtractedDocument, Field } from "../src/lib/agent/schema";
+import { invoiceNumberKey, reviewNotes, validateDocument } from "../src/lib/validation/validate";
+import { parseIsoDate } from "../src/lib/validation/dates";
+import { normalizeTaxId } from "../src/lib/validation/taxId";
+
+const ROOT = path.resolve(__dirname, "..");
+const SAMPLES = process.env.SAMPLES_DIR ?? path.resolve(ROOT, "..", "sample-invoices");
+const args = process.argv.slice(2);
+const MOCK = args.includes("--mock");
+const only = args.includes("--only") ? args[args.indexOf("--only") + 1].split(",") : null;
+
+interface ExpectedDoc {
+  doc_type: string; supplier_name: string; supplier_tax_id: string; invoice_number: string | null; invoice_date: string;
+  amount_before_vat: number | null; vat_amount: number | null; total_amount: number; allocation_number: string | null;
+  project_code: string | null; project_raw: string | null; referenced_invoice_number: string | null; is_copy: boolean;
+  line_items: ExtractedDocument["line_items"];
+}
+interface ExpectedRow { file: string; email: string; documents: ExpectedDoc[]; expected_status: string }
+
+const expected: ExpectedRow[] = JSON.parse(fs.readFileSync(path.join(ROOT, "eval/expected.json"), "utf8"));
+const ctxData = JSON.parse(fs.readFileSync(path.join(ROOT, "eval/context.json"), "utf8"));
+const today = parseIsoDate(ctxData.today)!;
+
+// In-memory stand-in for the monday invoices board, so duplicates / receipt matching work across files.
+const registry: { itemId: string; taxId: string; key: string }[] = [];
+
+const f = <T>(value: T | null, evidence = "mock"): Field<T> =>
+  value === null ? { value: null, status: "missing", evidence: null } : { value, status: "clear", evidence };
+
+function mockExtraction(e: ExpectedDoc): ExtractedDocument {
+  return {
+    doc_type: e.doc_type as ExtractedDocument["doc_type"], doc_type_evidence: e.doc_type,
+    supplier_name: f(e.supplier_name), supplier_tax_id: f(e.supplier_tax_id),
+    customer_name: f('אב בנייה וניהול פרויקטים בע"מ'), customer_tax_id: f("515000123"),
+    invoice_number: f(e.invoice_number), invoice_date: f(e.invoice_date),
+    amount_before_vat: f(e.amount_before_vat), vat_amount: f(e.vat_amount), total_amount: f(e.total_amount),
+    currency: f("ILS"), allocation_number: f(e.allocation_number), referenced_invoice_number: f(e.referenced_invoice_number),
+    project: { code: e.project_code, raw_text: e.project_raw, source: e.project_raw ? "document" : "none", status: e.project_code ? "clear" : "missing" },
+    line_items: e.line_items, is_copy: e.is_copy, issues: [],
+  };
+}
+
+// ---------- field-level comparison ----------
+type Check = { field: string; ok: boolean; got: unknown; want: unknown };
+const eqNum = (a: unknown, b: unknown) => (a === null || b === null ? a === b : Math.abs(Number(a) - Number(b)) < 0.011);
+const eqStr = (a: unknown, b: unknown) => (a ?? null) === (b ?? null);
+
+function compare(got: ExtractedDocument, want: ExpectedDoc): Check[] {
+  const c = (field: string, g: unknown, w: unknown, eq = eqStr): Check => ({ field, ok: eq(g, w), got: g, want: w });
+  return [
+    c("doc_type", got.doc_type, want.doc_type),
+    c("supplier_tax_id", normalizeTaxId(got.supplier_tax_id.value), want.supplier_tax_id),
+    c("invoice_number", invoiceNumberKey(got.invoice_number.value), invoiceNumberKey(want.invoice_number)),
+    c("invoice_date", got.invoice_date.value, want.invoice_date),
+    c("amount_before_vat", got.amount_before_vat.value, want.amount_before_vat, eqNum),
+    c("vat_amount", got.vat_amount.value, want.vat_amount, eqNum),
+    c("total_amount", got.total_amount.value, want.total_amount, eqNum),
+    c("allocation_number", got.allocation_number.value?.replace(/\D/g, "") || null, want.allocation_number),
+    c("project_code", got.project.code, want.project_code),
+    c("referenced_invoice", got.referenced_invoice_number.value, want.referenced_invoice_number),
+    c("line_items_count", got.line_items.length, want.line_items.length),
+  ];
+}
+
+async function main() {
+  const rows = expected.filter((r) => !only || only.some((o) => r.file.startsWith(o)));
+  const out: unknown[] = [];
+  let fieldOk = 0, fieldAll = 0, statusOk = 0, tokensIn = 0, tokensOut = 0;
+  const table: string[] = [];
+
+  for (const row of rows) {
+    const email = ctxData.emails[row.email];
+    let docs: ExtractedDocument[];
+    let meta: Record<string, unknown> = {};
+    try {
+      if (MOCK) {
+        docs = row.documents.map(mockExtraction);
+      } else {
+        const file = path.join(SAMPLES, row.file);
+        const mediaType = mediaTypeFromFileName(row.file);
+        if (!mediaType) throw new Error("unsupported file type");
+        const res = await extractInvoices({
+          fileBase64: fs.readFileSync(file).toString("base64"), mediaType,
+          email: { ...email, fileName: row.file }, projects: ctxData.projects,
+        });
+        docs = res.result.documents;
+        tokensIn += res.usage.input_tokens; tokensOut += res.usage.output_tokens;
+        meta = { model: res.model, latencyMs: res.latencyMs, usage: res.usage };
+      }
+    } catch (err) {
+      table.push(`| ${row.file} | ❌ ERROR | ${(err as Error).message} |`);
+      out.push({ file: row.file, error: (err as Error).message });
+      continue;
+    }
+
+    if (docs.length !== row.documents.length) {
+      table.push(`| ${row.file} | ❌ | expected ${row.documents.length} document(s), got ${docs.length} |`);
+    }
+
+    docs.forEach((doc, i) => {
+      const want = row.documents[i];
+      const checks = want ? compare(doc, want) : [];
+      fieldOk += checks.filter((c) => c.ok).length; fieldAll += checks.length;
+
+      const taxId = normalizeTaxId(doc.supplier_tax_id.value);
+      const key = invoiceNumberKey(doc.invoice_number.value);
+      const supplier = ctxData.suppliers.find((s: { taxId: string }) => s.taxId === taxId) ?? null;
+      const isReceipt = doc.doc_type === "tax_invoice_receipt" || doc.doc_type === "receipt";
+      const dup = !isReceipt && taxId && key ? registry.find((r) => r.taxId === taxId && r.key === key) : undefined;
+      const refKey = invoiceNumberKey(doc.referenced_invoice_number.value);
+      const matched = isReceipt && taxId && refKey ? registry.find((r) => r.taxId === taxId && r.key === refKey) : undefined;
+
+      const decision = validateDocument(doc, {
+        today, supplier, duplicateOfItemId: dup?.itemId ?? null, matchedInvoiceItemId: matched?.itemId ?? null,
+      });
+      if (!isReceipt && !dup && taxId && key) registry.push({ itemId: `mock-${row.file}-${i}`, taxId, key });
+
+      const sOk = decision.status === row.expected_status;
+      if (sOk) statusOk++;
+      const bad = checks.filter((c) => !c.ok).map((c) => `${c.field}: got ${JSON.stringify(c.got)} want ${JSON.stringify(c.want)}`);
+      table.push(
+        `| ${row.file} | ${sOk ? "✅" : "❌"} ${decision.status}${sOk ? "" : ` (want ${row.expected_status})`} | ` +
+          `${checks.filter((c) => c.ok).length}/${checks.length}${bad.length ? " – " + bad.join("; ") : ""} | ${decision.dueDate ?? "–"} | ${decision.blocking.join(" · ") || "–"} |`,
+      );
+      out.push({ file: row.file, index: i, meta, extraction: doc, decision, notes: reviewNotes(decision), checks });
+    });
+  }
+
+  const docsTotal = rows.reduce((a, r) => a + r.documents.length, 0);
+  console.log(`\n## Agent eval – ${MOCK ? "MOCK (validator only)" : "LIVE (Claude)"} – ${new Date().toISOString()}\n`);
+  console.log("| file | status | fields | due date | blocking reasons |\n|---|---|---|---|---|");
+  table.forEach((t) => console.log(t));
+  console.log(`\nStatus accuracy: ${statusOk}/${docsTotal}   Field accuracy: ${fieldOk}/${fieldAll} (${((100 * fieldOk) / Math.max(fieldAll, 1)).toFixed(1)}%)`);
+  if (!MOCK) console.log(`Tokens: in ${tokensIn.toLocaleString()} / out ${tokensOut.toLocaleString()}`);
+
+  const dir = path.join(ROOT, "eval/results");
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, `${MOCK ? "mock" : "live"}-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
+  fs.writeFileSync(file, JSON.stringify({ mock: MOCK, statusOk, docsTotal, fieldOk, fieldAll, results: out }, null, 2));
+  console.log(`Saved ${path.relative(ROOT, file)}`);
+  process.exitCode = statusOk === docsTotal ? 0 : 1;
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(2);
+});

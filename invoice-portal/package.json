@@ -1,0 +1,22 @@
+{
+  "name": "av-bniya-invoice-portal",
+  "version": "1.0.0",
+  "description": "אב בנייה – supplier invoice automation: AI extraction agent, validation, supplier portal",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc",
+    "eval": "tsx scripts/eval.ts",
+    "eval:mock": "tsx scripts/eval.ts --mock"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "dotenv": "^18.0.10"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "private": true
+}

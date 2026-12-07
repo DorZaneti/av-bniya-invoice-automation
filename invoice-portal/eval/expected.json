@@ -1,0 +1,434 @@
+[
+  {
+    "file": "01_beton-hasharon_10452.pdf",
+    "email": "E1",
+    "documents": [
+      {
+        "doc_type": "tax_invoice",
+        "supplier_name": "בטון השרון בע\"מ",
+        "supplier_tax_id": "514782366",
+        "invoice_number": "10452",
+        "invoice_date": "2026-11-03",
+        "amount_before_vat": 22010.0,
+        "vat_amount": 3961.8,
+        "total_amount": 25971.8,
+        "allocation_number": "204581377",
+        "project_code": "P-101",
+        "project_raw": "פרויקט: מגדלי הים – נתניה (P-101)",
+        "referenced_invoice_number": null,
+        "is_copy": false,
+        "line_items": [
+          {
+            "description": "בטון ב-30 שקיעה 5",
+            "unit": "מ\"ק",
+            "quantity": 48,
+            "unit_price": 420,
+            "line_total": 20160
+          },
+          {
+            "description": "משאבת בטון – יום עבודה",
+            "unit": "יח'",
+            "quantity": 1,
+            "unit_price": 1850,
+            "line_total": 1850
+          }
+        ]
+      }
+    ],
+    "expected_status": "pending_pm"
+  },
+  {
+    "file": "02_barzel-hatzafon_7781.pdf",
+    "email": "E2",
+    "documents": [
+      {
+        "doc_type": "tax_invoice",
+        "supplier_name": "ברזל הצפון בע\"מ",
+        "supplier_tax_id": "513995027",
+        "invoice_number": "7781",
+        "invoice_date": "2026-11-05",
+        "amount_before_vat": 14520.0,
+        "vat_amount": 2613.6,
+        "total_amount": 17133.6,
+        "allocation_number": "204611902",
+        "project_code": "P-102",
+        "project_raw": "אתר: פארק העסקים יקנעם",
+        "referenced_invoice_number": null,
+        "is_copy": false,
+        "line_items": [
+          {
+            "description": "ברזל זיון 12 מ\"מ",
+            "unit": "טון",
+            "quantity": 3.2,
+            "unit_price": 3900,
+            "line_total": 12480.0
+          },
+          {
+            "description": "חיתוך וכיפוף",
+            "unit": "טון",
+            "quantity": 3.2,
+            "unit_price": 450,
+            "line_total": 1440.0
+          },
+          {
+            "description": "הובלה לאתר",
+            "unit": "יח'",
+            "quantity": 1,
+            "unit_price": 600,
+            "line_total": 600
+          }
+        ]
+      }
+    ],
+    "expected_status": "pending_pm"
+  },
+  {
+    "file": "03_manofei-hagalil_3310.pdf",
+    "email": "E3",
+    "documents": [
+      {
+        "doc_type": "tax_invoice",
+        "supplier_name": "מנופי הגליל השכרות בע\"מ",
+        "supplier_tax_id": "515640217",
+        "invoice_number": "3310",
+        "invoice_date": "2026-11-09",
+        "amount_before_vat": 12000.0,
+        "vat_amount": 2160.0,
+        "total_amount": 14160.0,
+        "allocation_number": "204655410",
+        "project_code": "P-101",
+        "project_raw": "פרויקט P-101 מגדלי הים",
+        "referenced_invoice_number": null,
+        "is_copy": false,
+        "line_items": [
+          {
+            "description": "השכרת עגורן נייד 50 טון",
+            "unit": "יום",
+            "quantity": 3,
+            "unit_price": 2800,
+            "line_total": 8400
+          },
+          {
+            "description": "מפעיל מוסמך",
+            "unit": "יום",
+            "quantity": 3,
+            "unit_price": 1200,
+            "line_total": 3600
+          }
+        ]
+      }
+    ],
+    "expected_status": "pending_pm"
+  },
+  {
+    "file": "04_manofei-hagalil_3311.pdf",
+    "email": "E3",
+    "documents": [
+      {
+        "doc_type": "tax_invoice",
+        "supplier_name": "מנופי הגליל השכרות בע\"מ",
+        "supplier_tax_id": "515640217",
+        "invoice_number": "3311",
+        "invoice_date": "2026-11-09",
+        "amount_before_vat": 3700.0,
+        "vat_amount": 666.0,
+        "total_amount": 4366.0,
+        "allocation_number": null,
+        "project_code": "P-103",
+        "project_raw": "פרויקט: שכונת הדרים – כפר סבא",
+        "referenced_invoice_number": null,
+        "is_copy": false,
+        "line_items": [
+          {
+            "description": "השכרת במת הרמה מספריים",
+            "unit": "יום",
+            "quantity": 5,
+            "unit_price": 650,
+            "line_total": 3250
+          },
+          {
+            "description": "הובלה דו-כיוונית",
+            "unit": "יח'",
+            "quantity": 1,
+            "unit_price": 450,
+            "line_total": 450
+          }
+        ]
+      }
+    ],
+    "expected_status": "pending_pm"
+  },
+  {
+    "file": "05_ortek_2026-118.jpg",
+    "email": "E4",
+    "documents": [
+      {
+        "doc_type": "tax_invoice",
+        "supplier_name": "אור-תק חשמל ותאורה בע\"מ",
+        "supplier_tax_id": "516203981",
+        "invoice_number": "2026-118",
+        "invoice_date": "2026-11-12",
+        "amount_before_vat": 7270.0,
+        "vat_amount": 1308.6,
+        "total_amount": 8578.6,
+        "allocation_number": "204702288",
+        "project_code": "P-103",
+        "project_raw": "הדרים כפר סבא – בניין B",
+        "referenced_invoice_number": null,
+        "is_copy": false,
+        "line_items": [
+          {
+            "description": "התקנת נקודות חשמל",
+            "unit": "נקודה",
+            "quantity": 24,
+            "unit_price": 180,
+            "line_total": 4320
+          },
+          {
+            "description": "לוח חשמל דירתי 3 פאזות",
+            "unit": "יח'",
+            "quantity": 1,
+            "unit_price": 2950,
+            "line_total": 2950
+          }
+        ]
+      }
+    ],
+    "expected_status": "pending_pm"
+  },
+  {
+    "file": "06_beton-hasharon_10452_resend.pdf",
+    "email": "E5",
+    "documents": [
+      {
+        "doc_type": "tax_invoice",
+        "supplier_name": "בטון השרון בע\"מ",
+        "supplier_tax_id": "514782366",
+        "invoice_number": "10452",
+        "invoice_date": "2026-11-03",
+        "amount_before_vat": 22010.0,
+        "vat_amount": 3961.8,
+        "total_amount": 25971.8,
+        "allocation_number": "204581377",
+        "project_code": "P-101",
+        "project_raw": "פרויקט: מגדלי הים – נתניה (P-101)",
+        "referenced_invoice_number": null,
+        "is_copy": true,
+        "line_items": [
+          {
+            "description": "בטון ב-30 שקיעה 5",
+            "unit": "מ\"ק",
+            "quantity": 48,
+            "unit_price": 420,
+            "line_total": 20160
+          },
+          {
+            "description": "משאבת בטון – יום עבודה",
+            "unit": "יח'",
+            "quantity": 1,
+            "unit_price": 1850,
+            "line_total": 1850
+          }
+        ]
+      }
+    ],
+    "expected_status": "duplicate"
+  },
+  {
+    "file": "07_zerem_missing-data.pdf",
+    "email": "E6",
+    "documents": [
+      {
+        "doc_type": "transaction_invoice",
+        "supplier_name": "זרם אינסטלציה ומים בע\"מ",
+        "supplier_tax_id": "512870437",
+        "invoice_number": null,
+        "invoice_date": "2026-11-15",
+        "amount_before_vat": null,
+        "vat_amount": null,
+        "total_amount": 13304.5,
+        "allocation_number": null,
+        "project_code": "P-102",
+        "project_raw": "פארק עסקים יקנעם",
+        "referenced_invoice_number": null,
+        "is_copy": false,
+        "line_items": [
+          {
+            "description": "הנחת צנרת ביוב 160 מ\"מ",
+            "unit": "מטר",
+            "quantity": 85,
+            "unit_price": 95,
+            "line_total": 8075
+          },
+          {
+            "description": "חיבור למערכת עירונית",
+            "unit": "יח'",
+            "quantity": 1,
+            "unit_price": 3200,
+            "line_total": 3200
+          }
+        ]
+      }
+    ],
+    "expected_status": "manual_review"
+  },
+  {
+    "file": "08_pigumei-yashir_556.pdf",
+    "email": "E7",
+    "documents": [
+      {
+        "doc_type": "tax_invoice",
+        "supplier_name": "פיגומי ישיר בע\"מ",
+        "supplier_tax_id": "517331906",
+        "invoice_number": "556",
+        "invoice_date": "2026-11-17",
+        "amount_before_vat": 9800.0,
+        "vat_amount": 1764.0,
+        "total_amount": 11564.0,
+        "allocation_number": "204760031",
+        "project_code": "P-101",
+        "project_raw": "מגדלי הים נתניה",
+        "referenced_invoice_number": null,
+        "is_copy": false,
+        "line_items": [
+          {
+            "description": "השכרת פיגום חזיתי",
+            "unit": "מ\"ר",
+            "quantity": 350,
+            "unit_price": 22,
+            "line_total": 7700
+          },
+          {
+            "description": "הרכבה ופירוק",
+            "unit": "יח'",
+            "quantity": 1,
+            "unit_price": 2100,
+            "line_total": 2100
+          }
+        ]
+      }
+    ],
+    "expected_status": "pending_pm"
+  },
+  {
+    "file": "09_barzel-hatzafon_7802_no-project.pdf",
+    "email": "E8",
+    "documents": [
+      {
+        "doc_type": "tax_invoice",
+        "supplier_name": "ברזל הצפון בע\"מ",
+        "supplier_tax_id": "513995027",
+        "invoice_number": "7802",
+        "invoice_date": "2026-11-20",
+        "amount_before_vat": 13045.0,
+        "vat_amount": 2348.1,
+        "total_amount": 15393.1,
+        "allocation_number": "204799415",
+        "project_code": null,
+        "project_raw": null,
+        "referenced_invoice_number": null,
+        "is_copy": false,
+        "line_items": [
+          {
+            "description": "רשתות ברזל 8 מ\"מ",
+            "unit": "יח'",
+            "quantity": 60,
+            "unit_price": 145,
+            "line_total": 8700
+          },
+          {
+            "description": "ברזל זיון 16 מ\"מ",
+            "unit": "טון",
+            "quantity": 1.1,
+            "unit_price": 3950,
+            "line_total": 4345.0
+          }
+        ]
+      }
+    ],
+    "expected_status": "manual_project"
+  },
+  {
+    "file": "10_ortek_2026-131_no-allocation.pdf",
+    "email": "E9",
+    "documents": [
+      {
+        "doc_type": "tax_invoice",
+        "supplier_name": "אור-תק חשמל ותאורה בע\"מ",
+        "supplier_tax_id": "516203981",
+        "invoice_number": "2026-131",
+        "invoice_date": "2026-11-24",
+        "amount_before_vat": 6420.0,
+        "vat_amount": 1155.6,
+        "total_amount": 7575.6,
+        "allocation_number": null,
+        "project_code": "P-102",
+        "project_raw": "פרויקט P-102 פארק העסקים יקנעם",
+        "referenced_invoice_number": null,
+        "is_copy": false,
+        "line_items": [
+          {
+            "description": "תאורת חירום",
+            "unit": "יח'",
+            "quantity": 32,
+            "unit_price": 150,
+            "line_total": 4800
+          },
+          {
+            "description": "תעלות כבלים",
+            "unit": "מטר",
+            "quantity": 120,
+            "unit_price": 13.5,
+            "line_total": 1620.0
+          }
+        ]
+      }
+    ],
+    "expected_status": "manual_review"
+  },
+  {
+    "file": "11_barzel-hatzafon_tax-receipt_for_7781.pdf",
+    "email": "U1",
+    "documents": [
+      {
+        "doc_type": "tax_invoice_receipt",
+        "supplier_name": "ברזל הצפון בע\"מ",
+        "supplier_tax_id": "513995027",
+        "invoice_number": "9120",
+        "invoice_date": "2026-12-06",
+        "amount_before_vat": 14520.0,
+        "vat_amount": 2613.6,
+        "total_amount": 17133.6,
+        "allocation_number": "204611902",
+        "project_code": "P-102",
+        "project_raw": "אתר: פארק העסקים יקנעם",
+        "referenced_invoice_number": "7781",
+        "is_copy": false,
+        "line_items": [
+          {
+            "description": "ברזל זיון 12 מ\"מ",
+            "unit": "טון",
+            "quantity": 3.2,
+            "unit_price": 3900,
+            "line_total": 12480.0
+          },
+          {
+            "description": "חיתוך וכיפוף",
+            "unit": "טון",
+            "quantity": 3.2,
+            "unit_price": 450,
+            "line_total": 1440.0
+          },
+          {
+            "description": "הובלה לאתר",
+            "unit": "יח'",
+            "quantity": 1,
+            "unit_price": 600,
+            "line_total": 600
+          }
+        ]
+      }
+    ],
+    "expected_status": "paid_receipt_received"
+  }
+]
