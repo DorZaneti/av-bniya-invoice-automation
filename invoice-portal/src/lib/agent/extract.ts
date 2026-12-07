@@ -35,7 +35,6 @@ export function buildRequest(input: ExtractInput) {
   return {
     model: CLAUDE_MODEL,
     max_tokens: 4096,
-    temperature: 0,
     system: SYSTEM_PROMPT,
     tools: [RECORD_INVOICES_TOOL],
     tool_choice: { type: "tool", name: RECORD_INVOICES_TOOL.name },
