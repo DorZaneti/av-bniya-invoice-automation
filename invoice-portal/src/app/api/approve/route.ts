@@ -1,10 +1,13 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { decide, WorkflowError } from "@/lib/workflow/actions";
 import { invoiceByToken, workflowDeps } from "@/lib/workflow/server";
 import { syncDashboardItem } from "@/lib/workflow/dashboard";
+import { watermarkApproved } from "@/lib/workflow/watermark";
+import { STATUS_LABELS } from "@/lib/config";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 /** POST /api/approve  { token, decision: "approve" | "reject", reason? } – called by the approval page. */
 export async function POST(req: Request) {
@@ -21,6 +24,8 @@ export async function POST(req: Request) {
   try {
     const r = await decide(deps, invoice, body.decision, body.reason);
     await syncDashboardItem(deps, invoice.itemId);
+    // bonus: stamped "approved" copy after management's final approval – in the background, never blocks the answer
+    if (r.status === STATUS_LABELS.pending_payment) after(() => watermarkApproved(deps, invoice.itemId).then(() => undefined));
     return NextResponse.json({ ok: true, status: r.status });
   } catch (err) {
     if (err instanceof WorkflowError) return NextResponse.json({ ok: false, error: err.userMessage }, { status: err.status });

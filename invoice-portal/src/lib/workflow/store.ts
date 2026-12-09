@@ -19,7 +19,7 @@ const ITEM_COLS = [
   C.status, C.supplier, C.project, C.invoiceNumber, C.invoiceDate, C.beforeVat, C.vat, C.total, C.dueDate,
   C.allocation, C.notes, C.invoiceFile, C.taxReceiptFile, "payment_date", "payment_reference", "pm_reminders",
   "supplier_reminders", C.stageEnteredAt, "receipt_requested_at", "upload_token_expires", "upload_token_hash",
-  C.payBucket, C.stuckFlag,
+  C.payBucket, C.stuckFlag, "pm_decision_at", "mgmt_decision_at",
 ];
 
 const ITEM_FIELDS = `
@@ -103,6 +103,8 @@ export function toDetails(i: RawItem): InvoiceDetails {
     hasUploadToken: !!txt(i.column_values, "upload_token_hash"),
     payBucket: txt(i.column_values, C.payBucket),
     stuckFlag: txt(i.column_values, C.stuckFlag),
+    pmDecisionAt: txt(i.column_values, "pm_decision_at"),
+    mgmtDecisionAt: txt(i.column_values, "mgmt_decision_at"),
   };
 }
 
