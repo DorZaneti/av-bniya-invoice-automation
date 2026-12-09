@@ -26,7 +26,12 @@ SUP = {
                   phone="04-6420998", email="zerem@zerem-water.example", color="#0e6e6e", terms="שוטף+90"),
     "pigumim": dict(name='פיגומי ישיר בע"מ', tax_id="517331906", address="רח' התעשייה 22, אור יהודה",
                     phone="03-5339871", email="info@pigumei-yashir.example", color="#4b3a8c", terms="שוטף+30"),
+    # ח.פ. with a wrong check digit (valid would end in 0)
+    "gevess": dict(name='גבס ובידוד המרכז בע"מ', tax_id="514773105", address="רח' הסדנא 3, ראשון לציון",
+                   phone="03-9518822", email="office@gevess-merkaz.example", color="#5a5a5a", terms="שוטף+30"),
 }
+
+OTHER_CUSTOMER = {"name": 'א.ב. יזמות ובנייה בע"מ', "tax_id": "515588127", "address": "רח' הנגר 7, הוד השרון"}
 
 INVOICES = [
     dict(file="01_beton-hasharon_10452.pdf", sup="beton", title="חשבונית מס", number="10452", date="03/11/2026",
@@ -69,6 +74,105 @@ INVOICES = [
          date="06/12/2026", project="אתר: פארק העסקים יקנעם", allocation="204611902", ref="בגין חשבונית מס 7781",
          receipt=("העברה בנקאית", "06/12/2026"),
          lines=[("ברזל זיון 12 מ\"מ", "טון", 3.2, 3900), ("חיתוך וכיפוף", "טון", 3.2, 450), ("הובלה לאתר", "יח'", 1, 600)]),
+    # ---------- set 2: payment terms, dashboard buckets and edge cases ----------
+    # שוטף+60 (supplier terms) → due 01/03/2027
+    dict(file="12_beton-hasharon_10498_net60.pdf", sup="beton", title="חשבונית מס", number="10498", date="01/12/2026",
+         project="פרויקט P-103 שכונת הדרים – כפר סבא", allocation="204913552",
+         lines=[("בטון ב-40 לרצפות", "מ\"ק", 36, 455), ("תוסף איטום", "מ\"ק", 36, 38)]),
+    # שוטף+90 → due 28/02/2027
+    dict(file="13_zerem_4471_net90.pdf", sup="zerem", title="חשבונית מס", number="4471", date="26/11/2026",
+         project="פרויקט P-101 מגדלי הים", allocation="204887106",
+         lines=[("צנרת מים פקסגול 25 מ\"מ", "מטר", 220, 24), ("התקנת מחלקי מים", "יח'", 14, 310)]),
+    # August invoice, שוטף+45 → due 15/10/2026: overdue the moment it arrives
+    dict(file="14_manofei-hagalil_3205_overdue.pdf", sup="manofim", title="חשבונית מס", number="3205", date="20/08/2026",
+         project="פרויקט P-102 פארק העסקים יקנעם", allocation="204102947",
+         lines=[("השכרת עגורן צריח – חודש", "חודש", 1, 14500), ("ביטוח ציוד", "חודש", 1, 650)]),
+    # line items add up to 9,800 but the printed subtotal is 10,300
+    dict(file="15_barzel-hatzafon_7850_line-sum-mismatch.pdf", sup="barzel", title="חשבונית מס", number="7850", date="27/11/2026",
+         project="אתר: פארק העסקים יקנעם", allocation="204899310", subtotal=10300,
+         lines=[("ברזל זיון 10 מ\"מ", "טון", 2, 3800), ("הובלה ופריקה", "יח'", 1, 2200)]),
+    # VAT at 17% instead of 18%
+    dict(file="16_ortek_2026-140_wrong-vat.pdf", sup="ortek", title="חשבונית מס", number="2026-140", date="28/11/2026",
+         project="הדרים כפר סבא – בניין C", allocation="204901277", vat_rate=0.17,
+         lines=[("גופי תאורה לחדר מדרגות", "יח'", 40, 165), ("חיווט", "מטר", 300, 9)]),
+    # printed total is 1,000 ₪ more than subtotal + VAT
+    dict(file="17_beton-hasharon_10511_total-mismatch.pdf", sup="beton", title="חשבונית מס", number="10511", date="29/11/2026",
+         project="פרויקט: מגדלי הים – נתניה (P-101)", allocation="204902588", total=19349.2,
+         lines=[("בטון ב-30", "מ\"ק", 35, 420)]),
+    # supplier ח.פ. with a wrong check digit (and unknown supplier) – must not open a supplier card
+    dict(file="18_gevess-merkaz_1207_bad-tax-id.pdf", sup="gevess", title="חשבונית מס", number="1207", date="30/11/2026",
+         project="פרויקט P-103 שכונת הדרים", allocation="204903114",
+         lines=[("לוחות גבס ירוק", "מ\"ר", 180, 42), ("בידוד צמר סלעים", "מ\"ר", 180, 28)]),
+    # addressed to a different company
+    dict(file="19_barzel-hatzafon_7866_other-customer.pdf", sup="barzel", title="חשבונית מס", number="7866", date="01/12/2026",
+         project="פרויקט: בית הנגר – הוד השרון", allocation="204904420", customer=OTHER_CUSTOMER,
+         lines=[("ברזל זיון 14 מ\"מ", "טון", 1.5, 3900)]),
+    # dated in the future
+    dict(file="20_ortek_2027-002_future-date.pdf", sup="ortek", title="חשבונית מס", number="2027-002", date="15/01/2027",
+         project="פרויקט P-102 פארק העסקים יקנעם", allocation="204905731",
+         lines=[("התקנת מערכת גילוי אש", "קומפלט", 1, 8400)]),
+    # older than 180 days
+    dict(file="21_manofei-hagalil_2950_too-old.pdf", sup="manofim", title="חשבונית מס", number="2950", date="10/03/2026",
+         project="פרויקט P-101 מגדלי הים", allocation="203551208",
+         lines=[("השכרת במת הרמה", "יום", 8, 650)]),
+    # credit note for invoice 10452 – needs manual offset, never an approval flow
+    dict(file="22_beton-hasharon_credit-note_10533.pdf", sup="beton", title="חשבונית זיכוי", number="10533", date="02/12/2026",
+         project="פרויקט: מגדלי הים – נתניה (P-101)", allocation=None, ref="זיכוי בגין חשבונית מס 10452 – החזרת 4 מ\"ק",
+         lines=[("זיכוי בטון ב-30 שהוחזר", "מ\"ק", 4, 420)]),
+    # a quote, not an invoice
+    dict(file="23_ortek_quote_q-88.pdf", sup="ortek", title="הצעת מחיר", number="Q-88", date="02/12/2026",
+         project="פרויקט P-103 שכונת הדרים", allocation=None,
+         lines=[("תאורת חוץ – 12 עמודים", "יח'", 12, 1450), ("חפירה והנחת כבלים", "מטר", 160, 55)]),
+    # two invoices in one PDF file → two items
+    dict(file="24_barzel-hatzafon_7861-7862_two-in-one.pdf", sup="barzel", title="חשבונית מס", number="7861", date="02/12/2026",
+         multi=[
+             dict(sup="barzel", title="חשבונית מס", number="7861", date="02/12/2026", project="פרויקט P-101 מגדלי הים – נתניה",
+                  allocation="204906012", lines=[("רשתות ברזל 6 מ\"מ", "יח'", 80, 120), ("הובלה", "יח'", 1, 450)]),
+             dict(sup="barzel", title="חשבונית מס", number="7862", date="02/12/2026", project="פרויקט P-103 שכונת הדרים – כפר סבא",
+                  allocation="204906013", lines=[("ברזל זיון 12 מ\"מ", "טון", 1.8, 3900)]),
+         ]),
+    # unusual line items: discount, lump sum without qty/price, free line, English description
+    dict(file="25_ortek_2026-145_weird-lines.pdf", sup="ortek", title="חשבונית מס", number="2026-145", date="03/12/2026",
+         project="פרויקט P-103 שכונת הדרים – כפר סבא", allocation="204907366",
+         lines=[("LED Panel 60x60 – Philips CoreLine", "pcs", 12, 210),
+                ("עבודות גמר חשמל – קומפלט", "", None, None, 1800),
+                ("ביקור טכנאי לבדיקת לוח – ללא חיוב", "יח'", 1, 0),
+                ("הנחת כמות 5%", "", None, None, -216)]),
+    # no line items at all – a progress bill for a framework agreement
+    dict(file="26_zerem_4480_no-lines.pdf", sup="zerem", title="חשבונית מס", number="4480", date="03/12/2026",
+         project="פרויקט P-102 פארק העסקים יקנעם", allocation="204907801", lines=[], subtotal=18500,
+         body_text="עבודות אינסטלציה לפי הסכם מסגרת – חשבון חלקי מס' 3 (40% מהיקף העבודה)."),
+    # long invoice – 16 lines
+    dict(file="27_beton-hasharon_10540_many-lines.pdf", sup="beton", title="חשבונית מס", number="10540", date="04/12/2026",
+         project="פרויקט: מגדלי הים – נתניה (P-101)", allocation="204908254",
+         lines=[(f"{d}", u, q, pr) for d, u, q, pr in [
+             ("בטון ב-30 קומה 7", "מ\"ק", 22, 420), ("בטון ב-30 קומה 8", "מ\"ק", 22, 420), ("בטון ב-40 עמודים", "מ\"ק", 9, 455),
+             ("בטון ב-40 תקרה", "מ\"ק", 31, 455), ("משאבת בטון – יום", "יום", 3, 1850), ("תוסף מאיץ", "מ\"ק", 12, 35),
+             ("תוסף מעכב", "מ\"ק", 10, 35), ("בדיקת קוביות מעבדה", "יח'", 6, 180), ("רטט בטון", "יום", 3, 240),
+             ("שעות המתנה משאית", "שעה", 4, 220), ("ניקוי משאבה", "יח'", 3, 300), ("טיט מוכן", "מ\"ק", 5, 390),
+             ("שליכט צבעוני", "שק", 40, 48), ("רשת פיברגלס", "גליל", 6, 160), ("תוספת שבת", "יח'", 1, 1200),
+             ("הובלה מיוחדת", "יח'", 1, 950)]]),
+    # blurry, dark phone photo – fields should come back uncertain → manual review
+    dict(file="28_ortek_2026-150_blurry-photo.jpg", sup="ortek", title="חשבונית מס", number="2026-150", date="04/12/2026",
+         project="פרויקט P-101 מגדלי הים", allocation="204908670", image="blur",
+         lines=[("תיקון תקלה בלוח ראשי", "יח'", 1, 2400), ("החלפת מפסקים", "יח'", 6, 185)]),
+    # only a city is printed – project match is not certain → manual assignment
+    dict(file="29_manofei-hagalil_3360_city-only.pdf", sup="manofim", title="חשבונית מס", number="3360", date="04/12/2026",
+         project="אתר: נתניה", allocation="204909015",
+         lines=[("השכרת מלגזה טלסקופית", "יום", 4, 1100)]),
+    # no project on the invoice – the email body names it
+    dict(file="30_barzel-hatzafon_7870_project-in-email.pdf", sup="barzel", title="חשבונית מס", number="7870", date="04/12/2026",
+         project=None, allocation="204909388",
+         lines=[("ברזל זיון 8 מ\"מ", "טון", 1.4, 3950), ("חיתוך", "טון", 1.4, 450)]),
+    # VAT rounded 0.40 ₪ off (within tolerance) and below the 5,000 ₪ allocation threshold
+    dict(file="31_barzel-hatzafon_7880_rounding-small.pdf", sup="barzel", title="חשבונית מס", number="7880", date="04/12/2026",
+         project="פרויקט P-102 פארק העסקים יקנעם", allocation=None, vat=600.40,
+         lines=[("מוטות ברזל מגולוון", "יח'", 7, 476.19)]),
+    # tax-invoice-receipt for an invoice that does not exist in the system
+    dict(file="32_barzel-hatzafon_tax-receipt_unknown-invoice.pdf", sup="barzel", title="חשבונית מס קבלה", number="9150",
+         date="04/12/2026", project=None, allocation="204909901", ref="בגין חשבונית מס 7999",
+         receipt=("העברה בנקאית", "04/12/2026"),
+         lines=[("ברזל זיון 16 מ\"מ", "טון", 2, 3950)]),
 ]
 
 
@@ -79,18 +183,24 @@ def money(x):
 def render_html(inv):
     s = SUP[inv["sup"]]
     rows, subtotal = "", 0.0
-    for i, (desc, unit, qty, price) in enumerate(inv["lines"], 1):
-        tot = round(qty * price, 2)
+    sign = -1 if inv.get("credit") else 1
+    for i, line in enumerate(inv["lines"], 1):
+        desc, unit, qty, price = line[:4]
+        tot = round(line[4] if len(line) > 4 else qty * price, 2) * sign
         subtotal += tot
-        rows += f"<tr><td>{i}</td><td class='d'>{desc}</td><td>{unit}</td><td>{qty:g}</td><td>{money(price)}</td><td>{money(tot)}</td></tr>"
-    subtotal = round(subtotal, 2)
-    vat = round(subtotal * VAT, 2)
-    total = round(subtotal + vat, 2)
+        q = "" if qty is None else f"{qty:g}"
+        pr = "" if price is None else money(price * sign)
+        rows += f"<tr><td>{i}</td><td class='d'>{desc}</td><td>{unit or ''}</td><td>{q}</td><td>{pr}</td><td>{money(tot)}</td></tr>"
+    subtotal = round(inv.get("subtotal", subtotal), 2)
+    vat = round(subtotal * inv.get("vat_rate", VAT), 2) if "vat" not in inv else inv["vat"]
+    total = round(inv.get("total", subtotal + vat), 2)
+    sub_printed = inv.get("subtotal_printed", subtotal)
+    vat_label = f"{round(inv.get('vat_rate', VAT) * 100):g}%"
     if inv.get("no_vat_breakdown"):
         totals = f"<tr class='grand'><td>סה\"כ לתשלום</td><td>{money(total)}</td></tr>"
     else:
-        totals = (f"<tr><td>סה\"כ לפני מע\"מ</td><td>{money(subtotal)}</td></tr>"
-                  f"<tr><td>מע\"מ 18%</td><td>{money(vat)}</td></tr>"
+        totals = (f"<tr><td>סה\"כ לפני מע\"מ</td><td>{money(sub_printed)}</td></tr>"
+                  f"<tr><td>מע\"מ {vat_label}</td><td>{money(vat)}</td></tr>"
                   f"<tr class='grand'><td>סה\"כ כולל מע\"מ</td><td>{money(total)}</td></tr>")
     num = f"מספר <bdi dir='ltr'>{inv['number']}</bdi>" if inv["number"] else ""
     alloc = f"<div><b>מספר הקצאה:</b> {inv['allocation']}</div>" if inv.get("allocation") else ""
@@ -102,6 +212,10 @@ def render_html(inv):
                    f"{inv['receipt'][0]} בתאריך {inv['receipt'][1]}. תודה!</div>")
     stamp = f"<div class='stamp'>{inv['stamp']}</div>" if inv.get("stamp") else ""
     c = s["color"]
+    cust = inv.get("customer", CUSTOMER)
+    tax_id = inv.get("tax_id", s["tax_id"])
+    table = (f"<table class='lines'><tr><th>#</th><th>תיאור</th><th>יחידה</th><th>כמות</th><th>מחיר יחידה</th><th>סה\"כ</th></tr>{rows}</table>"
+             if inv["lines"] else f"<div class='box' style='margin-top:10px'>{inv.get('body_text', '')}</div>")
     return f"""<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><style>
 @font-face {{ font-family: Heebo; font-weight: 400; src: url('file://{FONT}/heebo-hebrew-400-normal.woff2'); }}
 @font-face {{ font-family: Heebo; font-weight: 700; src: url('file://{FONT}/heebo-hebrew-700-normal.woff2'); }}
@@ -131,19 +245,20 @@ table.tot tr.grand td {{ font-weight:700; font-size:15px; background:#f0f0f0; }}
 {stamp}
 <div class="head">
   <div><div class="logo">{s['name']}</div>
-  <div class="small">ח.פ. {s['tax_id']} · {s['address']}<br>טל' {s['phone']} · {s['email']}</div></div>
+  <div class="small">ח.פ. {tax_id} · {s['address']}<br>טל' {s['phone']} · {s['email']}</div></div>
   <div class="small" style="text-align:left">מקור</div>
 </div>
 <h1>{inv['title']} {num}</h1>
 <div class="meta">
-  <div class="box"><b>לכבוד:</b> {CUSTOMER['name']}<br>ח.פ. {CUSTOMER['tax_id']} · {CUSTOMER['address']}{proj}</div>
+  <div class="box"><b>לכבוד:</b> {cust['name']}<br>ח.פ. {cust['tax_id']} · {cust['address']}{proj}</div>
   <div><div><b>תאריך:</b> {inv['date']}</div>{alloc}{ref}<div><b>תנאי תשלום:</b> <bdi>{s['terms']}</bdi></div></div>
 </div>
-<table class="lines"><tr><th>#</th><th>תיאור</th><th>יחידה</th><th>כמות</th><th>מחיר יחידה</th><th>סה"כ</th></tr>{rows}</table>
+{table}
 <table class="tot">{totals}</table>
 {receipt}
 <div class="foot">מסמך זה הופק באופן ממוחשב. ספק בדוי לצורך הדגמה בלבד.</div>
 </body></html>""", dict(subtotal=subtotal, vat=vat, total=total)
+
 
 
 def chrome(args):
@@ -152,35 +267,71 @@ def chrome(args):
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-manifest = []
-for inv in INVOICES:
+import sys
+
+ONLY_FROM = int(sys.argv[1]) if len(sys.argv) > 1 else 1  # e.g. `python make_invoices.py 12` → only files 12+
+
+
+def photo(png, target, blur):
+    im = Image.open(png).convert("RGB")
+    # simulate a phone photo: warm tint, slight rotation, blur, noise
+    im = ImageEnhance.Color(im).enhance(0.85)
+    im = Image.blend(im, Image.new("RGB", im.size, (255, 244, 225)), 0.12)
+    im = im.rotate(-2.2 if not blur else 3.5, expand=True, fillcolor=(120, 110, 100)).filter(ImageFilter.GaussianBlur(0.7 if not blur else 2.3))
+    if blur:  # low-resolution, dim, out-of-focus shot
+        im = im.resize((im.size[0] // 2, im.size[1] // 2)).resize(im.size)
+        im = ImageEnhance.Brightness(im).enhance(0.8)
+        im = ImageEnhance.Contrast(im).enhance(0.7)
+    random.seed(7)
+    px = im.load()
+    for _ in range(int(im.size[0] * im.size[1] * (0.01 if not blur else 0.03))):
+        x, y = random.randrange(im.size[0]), random.randrange(im.size[1])
+        v = random.randint(-40, 40)
+        r, g, b = px[x, y]
+        px[x, y] = (max(0, min(255, r + v)), max(0, min(255, g + v)), max(0, min(255, b + v)))
+    im.save(target, quality=80 if not blur else 55)
+
+
+def render_to(inv, target):
     html, sums = render_html(inv)
-    hp = OUT / (pathlib.Path(inv["file"]).stem + ".html")
+    hp = OUT / (target.stem + ".html")
     hp.write_text(html, encoding="utf-8")
-    target = OUT / inv["file"]
     if inv.get("image"):
         png = OUT / "tmp.png"
         chrome([f"--screenshot={png}", "--window-size=820,1160", "--hide-scrollbars", f"file://{hp}"])
-        im = Image.open(png).convert("RGB")
-        # simulate a phone photo: warm tint, slight rotation, blur, noise
-        im = ImageEnhance.Color(im).enhance(0.85)
-        im = Image.blend(im, Image.new("RGB", im.size, (255, 244, 225)), 0.12)
-        im = im.rotate(-2.2, expand=True, fillcolor=(120, 110, 100)).filter(ImageFilter.GaussianBlur(0.7))
-        random.seed(7)
-        px = im.load()
-        for _ in range(int(im.size[0] * im.size[1] * 0.01)):
-            x, y = random.randrange(im.size[0]), random.randrange(im.size[1])
-            v = random.randint(-40, 40)
-            r, g, b = px[x, y]
-            px[x, y] = (max(0, min(255, r + v)), max(0, min(255, g + v)), max(0, min(255, b + v)))
-        im.save(target, quality=80)
+        photo(png, target, inv["image"] == "blur")
         png.unlink()
     else:
         chrome(["--no-pdf-header-footer", f"--print-to-pdf={target}", f"file://{hp}"])
     hp.unlink()
-    manifest.append(dict(file=inv["file"], supplier=SUP[inv["sup"]]["name"], tax_id=SUP[inv["sup"]]["tax_id"],
-                         doc_type=inv["title"], number=inv["number"], date=inv["date"], project=inv.get("project"),
-                         allocation=inv.get("allocation"), **sums))
+    return sums
 
-(OUT / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+
+def entry(inv, sums):
+    return dict(supplier=SUP[inv["sup"]]["name"], tax_id=inv.get("tax_id", SUP[inv["sup"]]["tax_id"]),
+                doc_type=inv["title"], number=inv["number"], date=inv["date"], project=inv.get("project"),
+                allocation=inv.get("allocation"), **sums)
+
+
+manifest = []
+for inv in INVOICES:
+    if int(inv["file"].split("_")[0]) < ONLY_FROM:
+        continue
+    target = OUT / inv["file"]
+    if inv.get("multi"):  # several invoices in one PDF file
+        parts = []
+        for k, sub in enumerate(inv["multi"]):
+            part = OUT / f"part{k}.pdf"
+            sums = render_to(sub, part)
+            parts.append(part)
+            manifest.append(dict(file=inv["file"], index=k, **entry(sub, sums)))
+        subprocess.run(["pdfunite", *map(str, parts), str(target)], check=True)
+        for part in parts:
+            part.unlink()
+    else:
+        sums = render_to(inv, target)
+        manifest.append(dict(file=inv["file"], **entry(inv, sums)))
+
+name = "manifest.json" if ONLY_FROM == 1 else f"manifest_from_{ONLY_FROM}.json"
+(OUT / name).write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
 print(json.dumps(manifest, ensure_ascii=False, indent=1))

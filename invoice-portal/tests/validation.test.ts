@@ -126,3 +126,30 @@ describe("validateDocument", () => {
     expect(r.warnings.some((w) => w.includes("הוראה לאשר"))).toBe(true);
   });
 });
+
+describe("edge cases from sample set 2", () => {
+  const unknown = { ...ctx, supplier: null };
+  it("does not open a supplier card for an invalid ח.פ., a quote or someone else's invoice", () => {
+    expect(validateDocument(doc({ supplier_tax_id: f("514773105") }), unknown).createSupplier).toBe(false);
+    expect(validateDocument(doc({ supplier_tax_id: f("514773100") }), unknown).createSupplier).toBe(true);
+    expect(validateDocument(doc({ supplier_tax_id: f("514773100"), doc_type: "other", doc_type_evidence: "הצעת מחיר" }), unknown).createSupplier).toBe(false);
+    expect(validateDocument(doc({ supplier_tax_id: f("514773100"), customer_tax_id: f("515588127") }), unknown).createSupplier).toBe(false);
+  });
+  it("credit notes get a specific blocking reason and no due date", () => {
+    const r = validateDocument(doc({ doc_type: "other", doc_type_evidence: "חשבונית זיכוי" }), ctx);
+    expect(r.status).toBe("manual_review");
+    expect(r.blocking[0]).toContain("חשבונית זיכוי");
+    expect(r.dueDate).toBeNull();
+  });
+  it("an invoice addressed to another company gets no due date (never counted as 'to pay')", () => {
+    expect(validateDocument(doc({ customer_tax_id: f("515588127") }), ctx).dueDate).toBeNull();
+  });
+  it("accepts an invoice with no line items, and a discount line", () => {
+    expect(validateDocument(doc({ line_items: [] }), ctx).status).toBe("pending_pm");
+    const lines = [
+      { description: "פנלים", unit: "pcs", quantity: 12, unit_price: 1228.75, line_total: 14745 },
+      { description: "הנחה", unit: null, quantity: null, unit_price: null, line_total: -225 },
+    ];
+    expect(validateDocument(doc({ line_items: lines }), ctx).status).toBe("pending_pm");
+  });
+});

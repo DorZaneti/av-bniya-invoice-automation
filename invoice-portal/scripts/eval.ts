@@ -28,6 +28,13 @@ interface ExpectedDoc {
   amount_before_vat: number | null; vat_amount: number | null; total_amount: number; allocation_number: string | null;
   project_code: string | null; project_raw: string | null; referenced_invoice_number: string | null; is_copy: boolean;
   line_items: ExtractedDocument["line_items"];
+  /** Optional: compare only these fields (e.g. a quote or a blurry photo, where the status is what matters). */
+  check?: string[];
+  /** Mock-mode only: what a careful extraction would also report (defaults: our ח.פ., clear project, nothing uncertain). */
+  title?: string;
+  customer_tax_id?: string;
+  project_status?: "clear" | "uncertain" | "missing";
+  uncertain_fields?: string[];
 }
 interface ExpectedRow { file: string; email: string; documents: ExpectedDoc[]; expected_status: string }
 
@@ -44,19 +51,23 @@ const r = (value: string | number | null): RawField =>
 
 function mockExtraction(e: ExpectedDoc): ExtractedDocument {
   const raw: RawDocument = {
-    doc_type: e.doc_type as RawDocument["doc_type"], doc_type_evidence: e.doc_type,
+    doc_type: e.doc_type as RawDocument["doc_type"], doc_type_evidence: e.title ?? e.doc_type,
     supplier_name: r(e.supplier_name), supplier_tax_id: r(e.supplier_tax_id),
-    customer_name: r('אב בנייה וניהול פרויקטים בע"מ'), customer_tax_id: r("515000123"),
+    customer_name: r('אב בנייה וניהול פרויקטים בע"מ'), customer_tax_id: r(e.customer_tax_id ?? "515000123"),
     invoice_number: r(e.invoice_number), invoice_date: r(e.invoice_date),
     amount_before_vat: r(e.amount_before_vat), vat_amount: r(e.vat_amount), total_amount: r(e.total_amount),
     currency: r("ILS"), allocation_number: r(e.allocation_number), referenced_invoice_number: r(e.referenced_invoice_number),
-    project: { code: e.project_code ?? "", raw_text: e.project_raw ?? "", source: e.project_raw ? "document" : "none", status: e.project_code ? "clear" : "missing" },
+    project: { code: e.project_code ?? "", raw_text: e.project_raw ?? "", source: e.project_raw ? "document" : "none", status: e.project_status ?? (e.project_code ? "clear" : "missing") },
     line_items: e.line_items.map((l) => ({
       description: l.description, unit: l.unit ?? "", quantity: String(l.quantity ?? ""),
       unit_price: String(l.unit_price ?? ""), line_total: String(l.line_total ?? ""),
     })),
     is_copy: e.is_copy, issues: [],
   };
+  for (const k of e.uncertain_fields ?? []) {
+    const field = (raw as unknown as Record<string, { status: string; evidence: string }>)[k];
+    if (field) { field.status = "uncertain"; field.evidence = "לא קריא בצילום"; }
+  }
   return normalizeDocument(raw);
 }
 
@@ -79,7 +90,7 @@ function compare(got: ExtractedDocument, want: ExpectedDoc): Check[] {
     c("project_code", got.project.code, want.project_code),
     c("referenced_invoice", got.referenced_invoice_number.value, want.referenced_invoice_number),
     c("line_items_count", got.line_items.length, want.line_items.length),
-  ];
+  ].filter((x) => !want.check || want.check.includes(x.field));
 }
 
 function assertApiKey() {

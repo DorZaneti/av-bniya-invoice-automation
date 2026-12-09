@@ -1,28 +1,210 @@
 {
-  "_note": "Snapshot of monday (suppliers + projects) used by the offline eval. Production reads these live from monday.",
-  "today": "2026-12-06",
-  "projects": [
-    { "code": "P-101", "name": "מגדלי הים – נתניה", "site": "רח' הים 12, נתניה" },
-    { "code": "P-102", "name": "פארק העסקים יקנעם", "site": "שד' רבין 40, יקנעם עילית" },
-    { "code": "P-103", "name": "שכונת הדרים – כפר סבא", "site": "רח' הדרים 5, כפר סבא" }
-  ],
-  "suppliers": [
-    { "itemId": "3415242119", "name": "בטון השרון בע\"מ", "taxId": "514782366", "paymentTerms": "שוטף+60" },
-    { "itemId": "3415211490", "name": "ברזל הצפון בע\"מ", "taxId": "513995027", "paymentTerms": "שוטף+30" },
-    { "itemId": "3415223336", "name": "מנופי הגליל השכרות בע\"מ", "taxId": "515640217", "paymentTerms": "שוטף+45" },
-    { "itemId": "3415212715", "name": "אור-תק חשמל ותאורה בע\"מ", "taxId": "516203981", "paymentTerms": "שוטף+30" },
-    { "itemId": "3415221514", "name": "זרם אינסטלציה ומים בע\"מ", "taxId": "512870437", "paymentTerms": "שוטף+90" }
-  ],
-  "emails": {
-    "E1": { "from": "billing@beton-hasharon.example", "subject": "חשבונית 10452", "body": "שלום, מצורפת חשבונית. בברכה, יוסי" },
-    "E2": { "from": "office@barzel-hatzafon.example", "subject": "חשבונית מס 7781 – ברזל הצפון", "body": "" },
-    "E3": { "from": "rent@manofei-hagalil.example", "subject": "חשבוניות נובמבר", "body": "מצורפות שתי חשבוניות עבור השכרות נובמבר." },
-    "E4": { "from": "ortek@ortek.example", "subject": "חשבונית", "body": "צילום החשבונית מהאתר" },
-    "E5": { "from": "billing@beton-hasharon.example", "subject": "תזכורת: חשבונית 10452", "body": "שולח שוב את החשבונית, טרם קיבלנו תשלום" },
-    "E6": { "from": "zerem@zerem-water.example", "subject": "חשבון", "body": "" },
-    "E7": { "from": "info@pigumei-yashir.example", "subject": "חשבונית 556 פיגומים", "body": "" },
-    "E8": { "from": "office@barzel-hatzafon.example", "subject": "חשבונית 7802", "body": "" },
-    "E9": { "from": "ortek@ortek.example", "subject": "חשבונית 2026-131", "body": "" },
-    "U1": { "from": "upload-portal", "subject": "העלאת חשבונית מס קבלה", "body": "" }
+ "_note": "Snapshot of monday (suppliers + projects) used by the offline eval. Production reads these live from monday.",
+ "today": "2026-12-06",
+ "projects": [
+  {
+   "code": "P-101",
+   "name": "מגדלי הים – נתניה",
+   "site": "רח' הים 12, נתניה"
+  },
+  {
+   "code": "P-102",
+   "name": "פארק העסקים יקנעם",
+   "site": "שד' רבין 40, יקנעם עילית"
+  },
+  {
+   "code": "P-103",
+   "name": "שכונת הדרים – כפר סבא",
+   "site": "רח' הדרים 5, כפר סבא"
   }
+ ],
+ "suppliers": [
+  {
+   "itemId": "3415242119",
+   "name": "בטון השרון בע\"מ",
+   "taxId": "514782366",
+   "paymentTerms": "שוטף+60"
+  },
+  {
+   "itemId": "3415211490",
+   "name": "ברזל הצפון בע\"מ",
+   "taxId": "513995027",
+   "paymentTerms": "שוטף+30"
+  },
+  {
+   "itemId": "3415223336",
+   "name": "מנופי הגליל השכרות בע\"מ",
+   "taxId": "515640217",
+   "paymentTerms": "שוטף+45"
+  },
+  {
+   "itemId": "3415212715",
+   "name": "אור-תק חשמל ותאורה בע\"מ",
+   "taxId": "516203981",
+   "paymentTerms": "שוטף+30"
+  },
+  {
+   "itemId": "3415221514",
+   "name": "זרם אינסטלציה ומים בע\"מ",
+   "taxId": "512870437",
+   "paymentTerms": "שוטף+90"
+  }
+ ],
+ "emails": {
+  "E1": {
+   "from": "billing@beton-hasharon.example",
+   "subject": "חשבונית 10452",
+   "body": "שלום, מצורפת חשבונית. בברכה, יוסי"
+  },
+  "E2": {
+   "from": "office@barzel-hatzafon.example",
+   "subject": "חשבונית מס 7781 – ברזל הצפון",
+   "body": ""
+  },
+  "E3": {
+   "from": "rent@manofei-hagalil.example",
+   "subject": "חשבוניות נובמבר",
+   "body": "מצורפות שתי חשבוניות עבור השכרות נובמבר."
+  },
+  "E4": {
+   "from": "ortek@ortek.example",
+   "subject": "חשבונית",
+   "body": "צילום החשבונית מהאתר"
+  },
+  "E5": {
+   "from": "billing@beton-hasharon.example",
+   "subject": "תזכורת: חשבונית 10452",
+   "body": "שולח שוב את החשבונית, טרם קיבלנו תשלום"
+  },
+  "E6": {
+   "from": "zerem@zerem-water.example",
+   "subject": "חשבון",
+   "body": ""
+  },
+  "E7": {
+   "from": "info@pigumei-yashir.example",
+   "subject": "חשבונית 556 פיגומים",
+   "body": ""
+  },
+  "E8": {
+   "from": "office@barzel-hatzafon.example",
+   "subject": "חשבונית 7802",
+   "body": ""
+  },
+  "E9": {
+   "from": "ortek@ortek.example",
+   "subject": "חשבונית 2026-131",
+   "body": ""
+  },
+  "U1": {
+   "from": "upload-portal",
+   "subject": "העלאת חשבונית מס קבלה",
+   "body": ""
+  },
+  "E30": {
+   "from": "office@barzel-hatzafon.example",
+   "subject": "חשבונית 7870",
+   "body": "שלום, מצורפת חשבונית עבור הברזל שסופק לפרויקט שכונת הדרים – כפר סבא. בברכה, מירב"
+  },
+  "E12": {
+   "from": "billing@beton-hasharon.example",
+   "subject": "חשבונית 10498",
+   "body": ""
+  },
+  "E13": {
+   "from": "zerem@zerem-water.example",
+   "subject": "חשבונית 4471",
+   "body": ""
+  },
+  "E14": {
+   "from": "rent@manofei-hagalil.example",
+   "subject": "חשבונית 3205",
+   "body": ""
+  },
+  "E15": {
+   "from": "office@barzel-hatzafon.example",
+   "subject": "חשבונית 7850",
+   "body": ""
+  },
+  "E16": {
+   "from": "ortek@ortek.example",
+   "subject": "חשבונית 2026-140",
+   "body": ""
+  },
+  "E17": {
+   "from": "billing@beton-hasharon.example",
+   "subject": "חשבונית 10511",
+   "body": ""
+  },
+  "E18": {
+   "from": "office@gevess-merkaz.example",
+   "subject": "חשבונית 1207",
+   "body": ""
+  },
+  "E19": {
+   "from": "office@barzel-hatzafon.example",
+   "subject": "חשבונית 7866",
+   "body": ""
+  },
+  "E20": {
+   "from": "ortek@ortek.example",
+   "subject": "חשבונית 2027-002",
+   "body": ""
+  },
+  "E21": {
+   "from": "rent@manofei-hagalil.example",
+   "subject": "חשבונית 2950",
+   "body": ""
+  },
+  "E22": {
+   "from": "billing@beton-hasharon.example",
+   "subject": "חשבונית 10533",
+   "body": ""
+  },
+  "E23": {
+   "from": "ortek@ortek.example",
+   "subject": "חשבונית Q-88",
+   "body": ""
+  },
+  "E24": {
+   "from": "office@barzel-hatzafon.example",
+   "subject": "חשבונית 7861",
+   "body": ""
+  },
+  "E25": {
+   "from": "ortek@ortek.example",
+   "subject": "חשבונית 2026-145",
+   "body": ""
+  },
+  "E26": {
+   "from": "zerem@zerem-water.example",
+   "subject": "חשבונית 4480",
+   "body": ""
+  },
+  "E27": {
+   "from": "billing@beton-hasharon.example",
+   "subject": "חשבונית 10540",
+   "body": ""
+  },
+  "E28": {
+   "from": "ortek@ortek.example",
+   "subject": "חשבונית 2026-150",
+   "body": ""
+  },
+  "E29": {
+   "from": "rent@manofei-hagalil.example",
+   "subject": "חשבונית 3360",
+   "body": ""
+  },
+  "E31": {
+   "from": "office@barzel-hatzafon.example",
+   "subject": "חשבונית 7880",
+   "body": ""
+  },
+  "E32": {
+   "from": "office@barzel-hatzafon.example",
+   "subject": "חשבונית 9150",
+   "body": ""
+  }
+ }
 }

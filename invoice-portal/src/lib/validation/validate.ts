@@ -73,7 +73,12 @@ export function validateDocument(doc: ExtractedDocument, ctx: ValidationContext)
   const invoiceDate = parseIsoDate(doc.invoice_date.value);
 
   // ---------- 1. Document type ----------
-  if (doc.doc_type === "other") blocking.push(`המסמך אינו חשבונית ספק (${doc.doc_type_evidence ?? "סוג לא ידוע"})`);
+  if (doc.doc_type === "other") {
+    const title = doc.doc_type_evidence ?? "סוג לא ידוע";
+    blocking.push(/זיכוי/.test(title)
+      ? "חשבונית זיכוי – לא עוברת אישור לתשלום; יש לקזז ידנית מול החשבונית המקורית"
+      : `המסמך אינו חשבונית ספק (${title})`);
+  }
   if (doc.doc_type === "unreadable") blocking.push("המסמך לא קריא");
   if (doc.is_copy) warnings.push("המסמך מסומן כהעתק");
 
@@ -151,15 +156,25 @@ export function validateDocument(doc: ExtractedDocument, ctx: ValidationContext)
   }
 
   // ---------- 7. Supplier & due date ----------
-  const createSupplier = route === "invoice" && !ctx.supplier && !!supplierTaxId;
+  // Open a supplier card only for a genuine supplier invoice addressed to us with a valid ח.פ. –
+  // a quote, a wrong-recipient invoice or a mistyped ID must not pollute the suppliers board.
+  const createSupplier =
+    route === "invoice" && !ctx.supplier && !!supplierTaxId && isValidIsraeliTaxId(supplierTaxId) &&
+    doc.doc_type !== "other" && doc.doc_type !== "unreadable" && !(customerId && customerId !== COMPANY.taxId);
   if (createSupplier) warnings.push(`ספק חדש: ${doc.supplier_name.value ?? supplierTaxId} – נפתח בלוח הספקים להשלמת פרטים`);
   let paymentTermsUsed: string | null = ctx.supplier?.paymentTerms ?? null;
-  if (route === "invoice" && !paymentTermsUsed) {
+  if (route === "invoice" && !paymentTermsUsed && !ctx.supplier && !createSupplier) {
+    // unknown supplier we are not creating (blocked): still compute a provisional due date
+    paymentTermsUsed = DEFAULT_PAYMENT_TERMS;
+  } else if (route === "invoice" && !paymentTermsUsed) {
     paymentTermsUsed = DEFAULT_PAYMENT_TERMS;
     warnings.push(`לספק אין תנאי תשלום – חושב לפי ברירת מחדל ${DEFAULT_PAYMENT_TERMS}`);
   }
   let dueDate: string | null = null;
-  if (route === "invoice" && invoiceDate && paymentTermsUsed) {
+  // no due date for documents we will never pay as-is (quote, credit note, someone else's invoice) –
+  // otherwise they would inflate the "to pay" figures on the management dashboard
+  const payable = doc.doc_type !== "other" && doc.doc_type !== "unreadable" && !(customerId && customerId !== COMPANY.taxId);
+  if (route === "invoice" && invoiceDate && paymentTermsUsed && payable) {
     const d = computeDueDate(invoiceDate, paymentTermsUsed);
     if (d) dueDate = toIso(d);
     else warnings.push(`תנאי תשלום לא מוכרים: "${paymentTermsUsed}" – יש להזין תאריך יעד ידנית`);

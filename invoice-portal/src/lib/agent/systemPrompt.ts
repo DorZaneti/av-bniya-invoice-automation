@@ -22,7 +22,8 @@ You do not approve, reject, calculate due dates, or decide workflow status. Code
 - "חשבונית עסקה", "חשבון עסקה", "דרישת תשלום", "הצעת מחיר לתשלום", or just "חשבונית" without "מס" → transaction_invoice
 - "חשבונית מס / קבלה" or "חשבונית מס קבלה" → tax_invoice_receipt
 - "קבלה" only → receipt
-- Anything that is not a supplier billing document (quote, delivery note, contract, marketing) → other
+- Anything that is not a supplier billing document (a plain quote "הצעת מחיר", delivery note, contract, marketing) → other
+- A credit note ("חשבונית זיכוי", "זיכוי") → other – it reduces a debt and never goes through payment approval. Still fill the supplier, number, date and amounts as printed.
 - Unreadable or empty → unreadable
 Put the printed title in doc_type_evidence.
 If the document is marked "העתק", "נאמן למקור", "copy" or "duplicate", set is_copy=true.
