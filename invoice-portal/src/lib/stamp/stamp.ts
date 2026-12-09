@@ -19,7 +19,7 @@ const isHebrew = (ch: string) => /[֐-׿]/.test(ch);
 type Piece = { text: string; font: PDFFont };
 
 /**
- * Minimal right-to-left layout, enough for stamp lines: Hebrew words are reversed into visual order,
+ * Minimal right-to-left layout, enough for stamp lines: Hebrew words are placed in visual (right-to-left) order,
  * Latin/number runs ("09/12/2026 10:03", "dor@x.com") keep their order, and the run sequence is
  * reversed because the paragraph direction is RTL. Each character is drawn with the font that has it.
  */
@@ -36,7 +36,9 @@ export function visualPieces(text: string, he: PDFFont, latin: PDFFont): Piece[]
     if (last && last.rtl === rtl) last.text += t;
     else runs.push({ text: t, rtl });
   });
-  const visual = runs.reverse().map((r) => (r.rtl ? [...r.text].reverse().join("") : r.text));
+  // RTL runs: reverse the word order only – fontkit (inside pdf-lib) already lays out the letters of a
+  // Hebrew word right-to-left, so reversing the letters here would mirror them back.
+  const visual = runs.reverse().map((r) => (r.rtl ? (r.text.match(/[\u0590-\u05FF]+|[^\u0590-\u05FF]/g) ?? []).reverse().join("") : r.text));
   const pieces: Piece[] = [];
   for (const chunk of visual) {
     for (const ch of chunk) {

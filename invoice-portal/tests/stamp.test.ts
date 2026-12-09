@@ -10,11 +10,11 @@ const he = fakeFont("he"), la = fakeFont("latin");
 const visual = (t: string) => visualPieces(t, he, la).map((p) => p.text).join("");
 
 describe("RTL stamp layout", () => {
-  it("reverses Hebrew words into visual order", () => {
-    expect(visual("אושר לתשלום")).toBe("םולשתל רשוא");
+  it("orders Hebrew words right-to-left, leaving letter order to the font engine", () => {
+    expect(visual("אושר לתשלום")).toBe("לתשלום אושר");
   });
   it("keeps numbers and dates in reading order, placed to the left of the Hebrew label", () => {
-    expect(visual("אישור הנהלה: 09/12/2026 10:03")).toBe("09/12/2026 10:03 :הלהנה רושיא");
+    expect(visual("אישור הנהלה: 09/12/2026 10:03")).toBe("09/12/2026 10:03 :הנהלה אישור");
   });
   it("uses the Latin font for digits and the Hebrew font for letters", () => {
     const pieces = visualPieces("הנהלה 10:03", he, la);
