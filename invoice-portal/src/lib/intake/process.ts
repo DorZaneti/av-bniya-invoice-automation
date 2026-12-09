@@ -58,6 +58,8 @@ export interface IntakeDeps {
   repo: IntakeRepo;
   extract: (input: ExtractInput) => Promise<{ result: ExtractionResult; usage?: { input_tokens: number; output_tokens: number } }>;
   today?: Date;
+  /** Called for every new invoice that lands in "pending PM approval" (sends the approval email). Never throws. */
+  onPendingApproval?: (itemId: string) => Promise<void>;
 }
 
 /** Upload the attachment; never throws – a failed upload must not lose the already-created item. */
@@ -203,6 +205,9 @@ export async function processAttachment(req: IntakeRequest, deps: IntakeDeps): P
     const itemId = await repo.createInvoice(name, invoiceColumns(req, doc, decision, i, supplier, project, duplicate?.itemId ?? null, today));
     await repo.createLineItems(itemId, doc.line_items.map((l) => ({ name: l.description, columnValues: lineColumnValues(l) })));
     const file = await storeFile(repo, req, itemId, INVOICE_COLS.invoiceFile);
+    if (decision.status === "pending_pm" && deps.onPendingApproval) {
+      await deps.onPendingApproval(itemId).catch(() => {}); // email failures are logged by the workflow itself
+    }
 
     out.push({
       index: i, action: "created", itemId, itemName: name, fileColumn: INVOICE_COLS.invoiceFile,

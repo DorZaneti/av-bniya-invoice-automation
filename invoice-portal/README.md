@@ -16,6 +16,12 @@ src/lib/monday/                   לקוח GraphQL, מזהי לוחות, וגי�
 src/lib/intake/process.ts         עיבוד קובץ אחד: חילוץ, איתור ספק, כפילות, ולידציה וכתיבה ל-monday
 src/app/api/intake/route.ts       ה-endpoint ש-Make קורא לו (מאובטח ב-x-intake-secret)
 src/app/api/health/route.ts       בדיקה אילו משתני סביבה מוגדרים (בלי להציג את הערכים)
+src/lib/workflow/                 אישורים, תשלום, חשבונית מס קבלה ותזכורות (טוקנים, מעברי סטטוס, מיילים)
+src/app/approve/[token]           דף אישור/דחייה למנהל פרויקט ולהנהלה (דחייה מחייבת סיבה)
+src/app/upload/[token]            דף העלאת חשבונית מס קבלה לספק
+src/app/api/monday/webhook        monday → "שולם": שולח לספק אישור תשלום וקישור העלאה
+src/app/api/cron/reminders        Vercel Cron (א'–ה' 08:00): תזכורות אחרי 3 ימי עבודה / 7 ימים
+src/app/api/approvals/request     שליחה חוזרת של קישור אישור (x-intake-secret)
 tests/                            45 בדיקות יחידה (ולידציה, נרמול, סכמה, תהליך הקליטה)
 scripts/eval.ts                   הערכת הסוכן על חשבוניות הדמו
 eval/expected.json                התשובות הנכונות (ground truth)
@@ -46,6 +52,10 @@ npm run eval -- --only 05,07  # רק חלק מהקבצים
    - `ANTHROPIC_API_KEY`
    - `MONDAY_API_TOKEN`
    - `INTAKE_SECRET`: מחרוזת אקראית ארוכה. יוצרים אותה עם `openssl rand -hex 32`
+   - `MAKE_EVENTS_WEBHOOK_URL`: כתובת ה-webhook של תרחיש 2 ב-Make (שולח המיילים)
+   - `MONDAY_WEBHOOK_SECRET`: מחרוזת אקראית. נכנסת ל-URL של ה-webhook ב-monday (`?key=`)
+   - `CRON_SECRET`: מחרוזת אקראית. Vercel שולח אותה אוטומטית לתזכורות היומיות
+   - אופציונלי: `MANAGEMENT_EMAIL` (ברירת מחדל `dorzaneti+ceo@gmail.com`), `ACCOUNTS_EMAIL` (ברירת מחדל `avbniyainvoices@gmail.com`)
 4. Deploy, ואז פותחים `https://<project>.vercel.app/api/health`. צריך לחזור `"ok": true`.
 
 ## חוזה ה-API ש-Make משתמש בו
@@ -58,3 +68,13 @@ npm run eval -- --only 05,07  # רק חלק מהקבצים
 `fileColumn` (העמודה שאליה הקובץ הועלה), `fileUploaded`, `status`, `needsPmApproval`, `blocking[]` ו-`warnings[]`.
 שגיאות: 4xx מחזיר `retryable: false`, ו-Make רושם בלוג. ‏503 מחזיר `retryable: true`, ו-Make מנסה שוב.
 עיבוד חוזר של אותו קובץ (אותו Message-ID ואותו מספר קובץ) לא קורא שוב ל-Claude ולא יוצר כפילות.
+
+## אבטחת הקישורים
+כל קישור, לאישור או להעלאה, מכיל טוקן אקראי של 256 ביט. ב-monday נשמר רק ה-SHA-256 שלו.
+ב-URL אין מזהה פריט, ולכן אי אפשר לנחש או לשנות אותו כדי להגיע לחשבונית אחרת.
+הקישור מתבטל ברגע שמשתמשים בו, או כשנשלח קישור חדש (למשל בתזכורת).
+קישור העלאה תקף ל-30 יום. הקובץ מוגש לצופה דרך קישור S3 חתום וקצר-מועד, כך שהמאשר לא צריך חשבון monday.
+
+## האירועים ש-Vercel שולח ל-Make (תרחיש 2)
+`POST MAKE_EVENTS_WEBHOOK_URL` עם `{ type, to, subject, html, itemId, itemName }`.
+`type` ∈ `approval_request`, `approval_reminder`, `rejected`, `approved_for_payment`, `payment_notice`, `receipt_reminder`, `receipt_received`.

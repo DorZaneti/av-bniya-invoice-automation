@@ -50,6 +50,7 @@ You get a list of active projects (code + name + site). Fill project as follows:
 
 <issues>
 Write issues in short Hebrew sentences, one per problem, e.g. "חסר מספר חשבונית", "סכום המע\"מ לא מודפס", "המסמך מסומן כהעתק", "התאריך מטושטש".
+Do not report a missing allocation number or VAT-rate questions – code checks those against the legal thresholds.
 Return an empty array when nothing is wrong.
 </issues>`;
 

@@ -1,13 +1,15 @@
 import type { ReactNode } from "react";
+import "./globals.css";
 
-export const metadata = { title: "אב בנייה – פורטל חשבוניות" };
+export const metadata = {
+  title: "אב בנייה – פורטל חשבוניות",
+  robots: { index: false, follow: false },
+};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="he" dir="rtl">
-      <body style={{ fontFamily: "system-ui, Arial, sans-serif", margin: 0, background: "#f6f7f9", color: "#1d2433" }}>
-        {children}
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

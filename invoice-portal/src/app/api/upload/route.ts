@@ -1,0 +1,62 @@
+import { NextResponse, after } from "next/server";
+import { submitReceipt, WorkflowError } from "@/lib/workflow/actions";
+import { invoiceByToken, workflowDeps } from "@/lib/workflow/server";
+import { extractInvoices, mediaTypeFromFileName } from "@/lib/agent/extract";
+import { invoiceNumberKey } from "@/lib/validation/validate";
+import { money } from "@/lib/workflow/emails";
+import type { InvoiceDetails } from "@/lib/workflow/types";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 300;
+
+const MAX_BYTES = 4 * 1024 * 1024;
+
+/** POST /api/upload (multipart: token, file) – supplier uploads the tax-invoice-receipt. */
+export async function POST(req: Request) {
+  const form = await req.formData().catch(() => null);
+  const token = form?.get("token");
+  const file = form?.get("file");
+  if (!(file instanceof File) || file.size === 0) return NextResponse.json({ ok: false, error: "לא נבחר קובץ" }, { status: 400 });
+  if (file.size > MAX_BYTES) return NextResponse.json({ ok: false, error: "הקובץ גדול מ-4MB" }, { status: 413 });
+  const mediaType = mediaTypeFromFileName(file.name);
+  if (!mediaType) return NextResponse.json({ ok: false, error: "ניתן להעלות PDF או תמונה (JPG/PNG)" }, { status: 415 });
+
+  const deps = workflowDeps();
+  const invoice = await invoiceByToken(deps, "upload", token);
+  if (!invoice) return NextResponse.json({ ok: false, error: "הקישור אינו תקף או שכבר נעשה בו שימוש" }, { status: 404 });
+
+  const data = Buffer.from(await file.arrayBuffer());
+  try {
+    await submitReceipt(deps, invoice, { name: file.name, data, mimeType: mediaType });
+  } catch (err) {
+    if (err instanceof WorkflowError) return NextResponse.json({ ok: false, error: err.userMessage }, { status: err.status });
+    console.error("upload failed", err);
+    await deps.store.log({ title: `כשל בהעלאת חשבונית מס קבלה: ${invoice.name}`, level: "שגיאה", type: "כשל API", details: (err as Error).message, relatedItemId: invoice.itemId }).catch(() => {});
+    return NextResponse.json({ ok: false, error: "ההעלאה נכשלה. נסו שוב בעוד דקה." }, { status: 500 });
+  }
+
+  // After the response: the AI agent checks the document really is the tax receipt for THIS payment.
+  // It never blocks the supplier – it only adds a ✅ / ⚠️ note to the item for accounts.
+  after(() => verifyReceipt(invoice, data.toString("base64"), mediaType, file.name).catch(() => {}));
+  return NextResponse.json({ ok: true });
+}
+
+async function verifyReceipt(inv: InvoiceDetails, base64: string, mediaType: NonNullable<ReturnType<typeof mediaTypeFromFileName>>, fileName: string) {
+  const deps = workflowDeps();
+  const { result } = await extractInvoices({ fileBase64: base64, mediaType, email: { fileName, subject: "חשבונית מס קבלה (העלאת ספק)" }, projects: [] });
+  const doc = result.documents[0];
+  const issues: string[] = [];
+  if (!doc) issues.push("לא זוהה מסמך בקובץ");
+  else {
+    if (doc.doc_type !== "tax_invoice_receipt" && doc.doc_type !== "receipt") issues.push(`סוג המסמך שזוהה: ${doc.doc_type_evidence ?? doc.doc_type} (ולא חשבונית מס קבלה)`);
+    const ref = invoiceNumberKey(doc.referenced_invoice_number.value);
+    const totalOk = doc.total_amount.value !== null && inv.total !== null && Math.abs(doc.total_amount.value - inv.total) <= 1;
+    if (ref && ref !== invoiceNumberKey(inv.invoiceNumber)) issues.push(`המסמך מתייחס לחשבונית ${ref} ולא ל-${inv.invoiceNumber}`);
+    if (!totalOk) issues.push(`הסכום במסמך (${money(doc.total_amount.value)}) שונה מהסכום ששולם (${money(inv.total)})`);
+  }
+  await deps.store.addUpdate(
+    inv.itemId,
+    issues.length ? `⚠️ בדיקת AI של חשבונית המס קבלה:\n• ${issues.join("\n• ")}` : `✅ בדיקת AI: חשבונית המס קבלה תואמת לחשבונית ${inv.invoiceNumber} ולסכום ששולם.`,
+  );
+}

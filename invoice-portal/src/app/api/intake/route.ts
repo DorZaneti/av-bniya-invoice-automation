@@ -5,6 +5,8 @@ import { createMondayClient, MondayError } from "@/lib/monday/client";
 import { createMondayRepo } from "@/lib/monday/repo";
 import { processAttachment, type IntakeRequest } from "@/lib/intake/process";
 import { extractEmail, toIsoOrUndefined } from "@/lib/intake/normalizeEmail";
+import { requestApproval } from "@/lib/workflow/actions";
+import { workflowDeps } from "@/lib/workflow/server";
 
 export const runtime = "nodejs";
 export const maxDuration = 300; // Claude on a multi-page PDF can take a while
@@ -68,7 +70,14 @@ export async function POST(req: Request) {
 
   try {
     const repo = createMondayRepo(createMondayClient());
-    const result = await processAttachment(request, { repo, extract: extractInvoices });
+    const wf = workflowDeps();
+    const result = await processAttachment(request, {
+      repo,
+      extract: extractInvoices,
+      onPendingApproval: async (itemId) => {
+        await requestApproval(wf, itemId);
+      },
+    });
     return NextResponse.json(result);
   } catch (err) {
     if (err instanceof ExtractionError) return fail(err.retryable ? 503 : 422, "extraction", err.message, err.retryable);
