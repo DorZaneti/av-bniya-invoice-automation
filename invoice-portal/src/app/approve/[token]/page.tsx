@@ -2,13 +2,14 @@ import { ApprovalForm } from "@/components/ApprovalForm";
 import { InvoiceSummary, LineItems } from "@/components/InvoiceSummary";
 import { InvalidLink, Shell } from "@/components/Shell";
 import { stageOf } from "@/lib/workflow/actions";
-import { invoiceByToken, workflowDeps } from "@/lib/workflow/server";
+import { invoiceForPage } from "@/lib/workflow/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function ApprovePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const d = await invoiceByToken(workflowDeps(), "approval", token);
+  const { invoice: d, failed } = await invoiceForPage("approval", token);
+  if (failed) return <InvalidLink text="המערכת אינה זמינה כרגע. נסו שוב בעוד כמה דקות." />;
   if (!d) return <InvalidLink />;
   const stage = stageOf(d);
   if (!stage) return <InvalidLink text={`ההחלטה על חשבונית זו כבר התקבלה. הסטטוס הנוכחי: ${d.statusLabel}.`} />;

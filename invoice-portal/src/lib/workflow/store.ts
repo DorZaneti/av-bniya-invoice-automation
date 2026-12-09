@@ -118,10 +118,10 @@ export function createWorkflowStore(client: MondayClient): WorkflowStore {
     async findByTokenHash(kind, hash) {
       const column = kind === "approval" ? "approval_token_hash" : "upload_token_hash";
       const data = await client.query<{ boards: { items_page: { items: { id: string; column_values: { id: string; text: string | null }[] }[] } }[] }>(
-        `query($board: [ID!], $col: ID!, $val: CompareValue!) {
+        `query($board: [ID!], $col: ID!, $cols: [String!], $val: CompareValue!) {
           boards(ids: $board) { items_page(limit: 2, query_params: { rules: [{ column_id: $col, compare_value: $val, operator: any_of }] }) {
-            items { id column_values(ids: [$col]) { id text } } } } }`,
-        { board: [BOARDS.invoices], col: column, val: [hash] },
+            items { id column_values(ids: $cols) { id text } } } } }`,
+        { board: [BOARDS.invoices], col: column, cols: [column], val: [hash] },
       );
       const hit = data.boards[0]?.items_page.items.find((i) => i.column_values[0]?.text === hash);
       return hit ? getInvoice(hit.id) : null;

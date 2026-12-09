@@ -1,14 +1,15 @@
 import { UploadForm } from "@/components/UploadForm";
 import { InvalidLink, Shell } from "@/components/Shell";
 import { heDate, money } from "@/lib/workflow/emails";
-import { invoiceByToken, workflowDeps } from "@/lib/workflow/server";
+import { invoiceForPage } from "@/lib/workflow/server";
 import { parseIsoDate, todayInIsrael } from "@/lib/validation/dates";
 
 export const dynamic = "force-dynamic";
 
 export default async function UploadPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const d = await invoiceByToken(workflowDeps(), "upload", token);
+  const { invoice: d, failed } = await invoiceForPage("upload", token);
+  if (failed) return <InvalidLink text="המערכת אינה זמינה כרגע. נסו שוב בעוד כמה דקות." />;
   if (!d) return <InvalidLink />;
   if (d.statusCode !== "paid_awaiting_receipt") return <InvalidLink text="חשבונית המס קבלה עבור תשלום זה כבר התקבלה. תודה!" />;
   const exp = parseIsoDate(d.uploadTokenExpires);
