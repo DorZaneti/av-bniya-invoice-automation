@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { decide, WorkflowError } from "@/lib/workflow/actions";
 import { invoiceByToken, workflowDeps } from "@/lib/workflow/server";
+import { syncDashboardItem } from "@/lib/workflow/dashboard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,6 +20,7 @@ export async function POST(req: Request) {
   if (!invoice) return NextResponse.json({ ok: false, error: "הקישור אינו תקף, פג תוקפו או שכבר נעשה בו שימוש" }, { status: 404 });
   try {
     const r = await decide(deps, invoice, body.decision, body.reason);
+    await syncDashboardItem(deps, invoice.itemId);
     return NextResponse.json({ ok: true, status: r.status });
   } catch (err) {
     if (err instanceof WorkflowError) return NextResponse.json({ ok: false, error: err.userMessage }, { status: err.status });

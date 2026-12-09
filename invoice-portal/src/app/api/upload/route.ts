@@ -1,5 +1,6 @@
 import { NextResponse, after } from "next/server";
 import { submitReceipt, WorkflowError } from "@/lib/workflow/actions";
+import { syncDashboardItem } from "@/lib/workflow/dashboard";
 import { invoiceByToken, workflowDeps } from "@/lib/workflow/server";
 import { extractInvoices, mediaTypeFromFileName } from "@/lib/agent/extract";
 import { invoiceNumberKey } from "@/lib/validation/validate";
@@ -29,6 +30,7 @@ export async function POST(req: Request) {
   const data = Buffer.from(await file.arrayBuffer());
   try {
     await submitReceipt(deps, invoice, { name: file.name, data, mimeType: mediaType });
+    await syncDashboardItem(deps, invoice.itemId);
   } catch (err) {
     if (err instanceof WorkflowError) return NextResponse.json({ ok: false, error: err.userMessage }, { status: err.status });
     console.error("upload failed", err);
