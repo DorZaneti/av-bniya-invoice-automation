@@ -58,7 +58,7 @@ export function approvalRequestEmail(d: InvoiceDetails, stage: "pm" | "mgmt", li
 export function rejectedEmail(d: InvoiceDetails, by: string, reason: string) {
   return {
     subject: `נדחתה: ${d.supplierName ?? ""} ${d.invoiceNumber ?? ""}`,
-    html: layout(`חשבונית נדחתה על ידי ${by}`, `סיבת הדחייה: <b>${esc(reason)}</b>`, invoiceRows(d), undefined, "החשבונית חזרה לטיפול בסטטוס \"נדחה – חזר לטיפול\" ב-monday."),
+    html: layout(`חשבונית נדחתה על ידי ${by}`, `סיבת הדחייה: <b>${esc(reason)}</b>`, invoiceRows(d), undefined, "החשבונית חזרה לטיפול בסטטוס \"נדחה – חזר לטיפול\" בלוח החשבוניות."),
   };
 }
 
@@ -93,6 +93,6 @@ export function paymentNoticeEmail(d: InvoiceDetails, link: string, reminder = 0
 export function receiptReceivedEmail(d: InvoiceDetails) {
   return {
     subject: `התקבלה חשבונית מס קבלה – ${d.supplierName ?? ""} ${d.invoiceNumber ?? ""}`,
-    html: layout("התקבלה חשבונית מס קבלה – התיק נסגר", "הספק העלה חשבונית מס קבלה והיא תויקה בפריט ב-monday.", invoiceRows(d)),
+    html: layout("התקבלה חשבונית מס קבלה – התיק נסגר", "הספק העלה חשבונית מס קבלה והיא תויקה בפריט החשבונית.", invoiceRows(d)),
   };
 }
