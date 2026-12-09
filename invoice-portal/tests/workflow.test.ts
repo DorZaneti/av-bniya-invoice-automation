@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { decide, onPaid, reminderDue, requestApproval, runReminders, submitReceipt, WorkflowError } from "../src/lib/workflow/actions";
+import { dashboardChanges, PAY_BUCKET, payBucketOf, refreshDashboard, STUCK, stuckFlagOf } from "../src/lib/workflow/dashboard";
 import { hashToken, looksLikeToken, newToken } from "../src/lib/workflow/tokens";
 import { statusCodeOfLabel } from "../src/lib/workflow/store";
 import { STATUS_LABELS } from "../src/lib/config";
@@ -28,6 +29,7 @@ class FakeStore implements WorkflowStore {
   async getInvoice(id: string) { return this.items.get(id) ?? null; }
   async findByTokenHash(kind: "approval" | "upload", h: string) { const x = this.hashes.get(h); return x && x.kind === kind ? this.items.get(x.id) ?? null : null; }
   async listOpen() { return [...this.items.values()]; }
+  async listAll() { return [...this.items.values()]; }
   async update(id: string, cv: Record<string, unknown>) {
     this.writes.push({ id, cv });
     const d = this.items.get(id)!;
@@ -185,5 +187,44 @@ describe("reminders", () => {
     expect(notifier.sent[0].subject).toContain("תזכורת 1");
     expect(store.items.get("1")!.approvalReminders).toBe(1);
     expect(store.logs.some((l) => l.type === "תזכורת נשלחה")).toBe(true);
+  });
+});
+
+describe("management dashboard columns", () => {
+  const today = parseIsoDate("2026-12-09")!;
+  it("buckets unpaid invoices by due date", () => {
+    expect(payBucketOf(inv({ statusCode: "pending_payment", dueDate: "2026-12-08" }), today)).toBe(PAY_BUCKET.overdue);
+    expect(payBucketOf(inv({ statusCode: "pending_payment", dueDate: "2026-12-09" }), today)).toBe(PAY_BUCKET.thisMonth);
+    expect(payBucketOf(inv({ statusCode: "pending_pm", dueDate: "2026-12-31" }), today)).toBe(PAY_BUCKET.thisMonth);
+    expect(payBucketOf(inv({ statusCode: "pending_mgmt", dueDate: "2027-01-31" }), today)).toBe(PAY_BUCKET.nextMonth);
+    expect(payBucketOf(inv({ statusCode: "pending_pm", dueDate: "2027-02-28" }), today)).toBe(PAY_BUCKET.later);
+    expect(payBucketOf(inv({ statusCode: "manual_review", dueDate: null }), today)).toBe(PAY_BUCKET.noDueDate);
+  });
+  it("separates paid-without-receipt, closed and non-payable", () => {
+    expect(payBucketOf(inv({ statusCode: "paid_awaiting_receipt", dueDate: "2026-11-01" }), today)).toBe(PAY_BUCKET.paidMissingReceipt);
+    expect(payBucketOf(inv({ statusCode: "paid_receipt_received" }), today)).toBe(PAY_BUCKET.closed);
+    expect(payBucketOf(inv({ statusCode: "duplicate" }), today)).toBe(PAY_BUCKET.notPayable);
+    expect(payBucketOf(inv({ statusCode: "rejected" }), today)).toBe(PAY_BUCKET.notPayable);
+  });
+  it("flags stuck invoices per stage", () => {
+    // 2026-12-03 (Thu) → 12-09 (Wed): Sun, Mon, Tue, Wed = 4 business days
+    expect(stuckFlagOf(inv({ statusCode: "pending_pm", stageEnteredAt: "2026-12-03" }), today)).toBe(STUCK.stuck);
+    expect(stuckFlagOf(inv({ statusCode: "pending_mgmt", stageEnteredAt: "2026-12-08" }), today)).toBe(STUCK.onTime);
+    expect(stuckFlagOf(inv({ statusCode: "manual_review", stageEnteredAt: "2026-12-06" }), today)).toBe(STUCK.stuck);
+    expect(stuckFlagOf(inv({ statusCode: "pending_payment", dueDate: "2026-12-01" }), today)).toBe(STUCK.stuck);
+    expect(stuckFlagOf(inv({ statusCode: "paid_awaiting_receipt", receiptRequestedAt: "2026-12-01" }), today)).toBe(STUCK.stuck);
+    expect(stuckFlagOf(inv({ statusCode: "paid_awaiting_receipt", receiptRequestedAt: "2026-12-05" }), today)).toBe(STUCK.onTime);
+    expect(stuckFlagOf(inv({ statusCode: "paid_receipt_received" }), today)).toBeNull();
+  });
+  it("writes only what changed, and the daily refresh updates every stale item", async () => {
+    expect(dashboardChanges(inv({ statusCode: "paid_receipt_received", payBucket: PAY_BUCKET.closed, stuckFlag: null }), today)).toBeNull();
+    expect(dashboardChanges(inv({ statusCode: "paid_receipt_received", payBucket: PAY_BUCKET.paidMissingReceipt, stuckFlag: STUCK.onTime }), today))
+      .toEqual({ pay_bucket: { label: PAY_BUCKET.closed }, stuck_flag: {} });
+    const store = new FakeStore();
+    store.items.set("1", inv({ itemId: "1", statusCode: "pending_payment", dueDate: "2026-12-01" }));
+    store.items.set("2", inv({ itemId: "2", statusCode: "paid_receipt_received", payBucket: PAY_BUCKET.closed, stuckFlag: null }));
+    const r = await refreshDashboard({ store, notifier: { send: async () => ({ sent: true }) }, now: new Date("2026-12-09T08:00:00Z") });
+    expect(r).toEqual({ checked: 2, updated: 1, failed: [] });
+    expect(store.writes.at(-1)).toEqual({ id: "1", cv: { pay_bucket: { label: PAY_BUCKET.overdue }, stuck_flag: { label: STUCK.stuck } } });
   });
 });

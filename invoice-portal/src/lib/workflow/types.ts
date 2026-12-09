@@ -38,6 +38,9 @@ export interface InvoiceDetails {
   receiptRequestedAt: string | null;
   uploadTokenExpires: string | null;
   hasUploadToken: boolean;
+  /** Current dashboard columns (computed by code, see dashboard.ts). */
+  payBucket?: string | null;
+  stuckFlag?: string | null;
 }
 
 export type LogLevel = "מידע" | "אזהרה" | "שגיאה";
@@ -57,6 +60,7 @@ export interface WorkflowStore {
   getInvoice(itemId: string): Promise<InvoiceDetails | null>;
   findByTokenHash(kind: "approval" | "upload", hash: string): Promise<InvoiceDetails | null>;
   listOpen(): Promise<InvoiceDetails[]>;
+  listAll(): Promise<InvoiceDetails[]>;
   update(itemId: string, columnValues: Record<string, unknown>): Promise<void>;
   addUpdate(itemId: string, body: string): Promise<void>;
   uploadFile(itemId: string, columnId: string, fileName: string, data: Buffer, mimeType: string): Promise<void>;

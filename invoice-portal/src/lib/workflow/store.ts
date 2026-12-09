@@ -19,6 +19,7 @@ const ITEM_COLS = [
   C.status, C.supplier, C.project, C.invoiceNumber, C.invoiceDate, C.beforeVat, C.vat, C.total, C.dueDate,
   C.allocation, C.notes, C.invoiceFile, C.taxReceiptFile, "payment_date", "payment_reference", "pm_reminders",
   "supplier_reminders", C.stageEnteredAt, "receipt_requested_at", "upload_token_expires", "upload_token_hash",
+  C.payBucket, C.stuckFlag,
 ];
 
 const ITEM_FIELDS = `
@@ -100,6 +101,8 @@ export function toDetails(i: RawItem): InvoiceDetails {
     receiptRequestedAt: txt(i.column_values, "receipt_requested_at")?.slice(0, 10) ?? null,
     uploadTokenExpires: txt(i.column_values, "upload_token_expires")?.slice(0, 10) ?? null,
     hasUploadToken: !!txt(i.column_values, "upload_token_hash"),
+    payBucket: txt(i.column_values, C.payBucket),
+    stuckFlag: txt(i.column_values, C.stuckFlag),
   };
 }
 
@@ -110,6 +113,15 @@ export function createWorkflowStore(client: MondayClient): WorkflowStore {
       { ids: [itemId], cols: ITEM_COLS },
     );
     return data.items[0] ? toDetails(data.items[0]) : null;
+  }
+
+  /** All invoices (demo scale: one page of 500 is plenty; paginate with cursor beyond that). */
+  async function listAll(): Promise<InvoiceDetails[]> {
+    const data = await client.query<{ boards: { items_page: { items: RawItem[] } }[] }>(
+      `query($board: [ID!], $cols: [String!]) { boards(ids: $board) { items_page(limit: 500) { items { ${ITEM_FIELDS} } } } }`,
+      { board: [BOARDS.invoices], cols: ITEM_COLS },
+    );
+    return (data.boards[0]?.items_page.items ?? []).map(toDetails);
   }
 
   return {
@@ -128,14 +140,10 @@ export function createWorkflowStore(client: MondayClient): WorkflowStore {
     },
 
     async listOpen() {
-      const data = await client.query<{ boards: { items_page: { items: RawItem[] } }[] }>(
-        `query($board: [ID!], $cols: [String!]) { boards(ids: $board) { items_page(limit: 500) { items { ${ITEM_FIELDS} } } } }`,
-        { board: [BOARDS.invoices], cols: ITEM_COLS },
-      );
-      return (data.boards[0]?.items_page.items ?? [])
-        .map(toDetails)
-        .filter((d) => d.statusCode === "pending_pm" || d.statusCode === "pending_mgmt" || d.statusCode === "paid_awaiting_receipt");
+      return (await listAll()).filter((d) => d.statusCode === "pending_pm" || d.statusCode === "pending_mgmt" || d.statusCode === "paid_awaiting_receipt");
     },
+
+    listAll,
 
     async update(itemId, columnValues) {
       await client.query(

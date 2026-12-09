@@ -7,6 +7,7 @@ import { processAttachment, type IntakeRequest } from "@/lib/intake/process";
 import { extractEmail, toIsoOrUndefined } from "@/lib/intake/normalizeEmail";
 import { requestApproval } from "@/lib/workflow/actions";
 import { workflowDeps } from "@/lib/workflow/server";
+import { syncDashboardItem } from "@/lib/workflow/dashboard";
 
 export const runtime = "nodejs";
 export const maxDuration = 300; // Claude on a multi-page PDF can take a while
@@ -78,6 +79,8 @@ export async function POST(req: Request) {
         await requestApproval(wf, itemId);
       },
     });
+    // fill the management-dashboard columns for the new items (never fails the intake)
+    for (const itemId of new Set(result.documents.map((d) => d.itemId).filter(Boolean))) await syncDashboardItem(wf, itemId);
     return NextResponse.json(result);
   } catch (err) {
     if (err instanceof ExtractionError) return fail(err.retryable ? 503 : 422, "extraction", err.message, err.retryable);

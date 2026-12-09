@@ -46,6 +46,8 @@ export const INVOICE_COLS = {
   duplicateOf: "duplicate_of",
   dedupeKey: "dedupe_key",
   sourceRef: "source_ref",
+  payBucket: "pay_bucket",
+  stuckFlag: "stuck_flag",
 } as const;
 
 export const LINE_COLS = { qty: "qty", unit: "unit", unitPrice: "unit_price", lineTotal: "line_total" } as const;
