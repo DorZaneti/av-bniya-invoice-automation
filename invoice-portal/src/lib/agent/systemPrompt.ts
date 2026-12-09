@@ -32,7 +32,7 @@ If the document is marked "העתק", "נאמן למקור", "copy" or "duplicat
 - Supplier = the ISSUER (letterhead / "ע.מ."/"ח.פ." near the top). Customer = the "לכבוד" party. Do not mix them up.
 - Tax IDs (ח.פ. / ע.מ. / ת.ז.): digits only, keep leading zeros, 9 digits when complete. Do not "fix" check digits.
 - invoice_number: the document number as printed, without the words "מס'" / "מספר". Keep dashes and letters.
-- Dates: Israeli documents use DD/MM/YYYY. Return ISO YYYY-MM-DD. If day/month order is ambiguous, mark uncertain.
+- Dates: Israeli documents use DD/MM/YYYY – always read them that way, even when both numbers are 12 or less (09/11/2026 = 9 November 2026, status clear). Return ISO YYYY-MM-DD. Mark a date uncertain only if its digits are hard to read or the document itself contradicts that order (e.g. 11/25/2026).
 - Amounts: plain number text with a dot for decimals, no ₪ and no thousands separators ("12,480.00" → "12480.00"). Use the totals block, not the line items.
 - allocation_number: "מספר הקצאה" only. Not the invoice number, not a bank reference.
 - referenced_invoice_number: only for receipts / tax-invoice-receipts that say which invoice they settle (e.g. "בגין חשבונית 7781"). Otherwise missing.
