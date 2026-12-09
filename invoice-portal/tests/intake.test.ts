@@ -150,6 +150,17 @@ describe("processAttachment", () => {
     expect(repo.updates[0].body).not.toContain("⚠️");
   });
 
+  it("tax receipt that arrives before payment is attached but does not close the invoice", async () => {
+    const repo = new FakeRepo();
+    await processAttachment(req(), deps(repo, [doc()])); // pending_pm
+    const receipt = doc({ doc_type: "tax_invoice_receipt", invoice_number: f("9120"), referenced_invoice_number: f("7781"), invoice_date: f("2026-12-06") });
+    const r = await processAttachment(req({ messageId: "m4@mail", fileName: "r.pdf" }), deps(repo, [receipt]));
+    expect(r.documents[0]).toMatchObject({ action: "receipt_before_payment", itemId: "1000", statusCode: "pending_pm" });
+    expect(repo.invoices[0].cv[INVOICE_COLS.status]).toEqual({ label: "ממתין לאישור מנהל פרויקט" });
+    expect(repo.files.at(-1)).toEqual({ id: "1000", column: "tax_receipt_file", name: "r.pdf" });
+    expect(repo.updates.at(-1)!.body).toContain("לפני שהחשבונית סומנה");
+  });
+
   it("unmatched tax receipt → new item in manual review", async () => {
     const repo = new FakeRepo();
     const receipt = doc({ doc_type: "tax_invoice_receipt", invoice_number: f("9120"), referenced_invoice_number: f("9999"), invoice_date: f("2026-12-06") });

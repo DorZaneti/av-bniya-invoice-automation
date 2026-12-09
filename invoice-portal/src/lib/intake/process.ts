@@ -26,7 +26,7 @@ export interface IntakeRequest {
   fileBase64: string;
 }
 
-export type IntakeAction = "created" | "receipt_attached" | "skipped_already_processed";
+export type IntakeAction = "created" | "receipt_attached" | "receipt_before_payment" | "receipt_already_received" | "skipped_already_processed";
 
 export interface IntakeDocResult {
   index: number;
@@ -177,17 +177,34 @@ export async function processAttachment(req: IntakeRequest, deps: IntakeDeps): P
 
     // ---- Tax receipt matched to its invoice → update the original item, no new row ----
     if (decision.route === "tax_receipt" && decision.status === "paid_receipt_received" && original) {
-      const wasAwaiting = original.status === STATUS_LABELS.paid_awaiting_receipt;
-      await repo.updateInvoice(original.itemId, { [INVOICE_COLS.status]: { label: STATUS_LABELS.paid_receipt_received }, [INVOICE_COLS.stageEnteredAt]: { date: toIso(today) } });
-      await repo.addUpdate(
-        original.itemId,
-        `📥 התקבלה במייל חשבונית מס קבלה ${doc.invoice_number.value ?? ""} מ-${req.from}.` +
-          (wasAwaiting ? "" : `\n⚠️ שים לב: הסטטוס הקודם היה "${original.status}" ולא "${STATUS_LABELS.paid_awaiting_receipt}".`),
-      );
-      const file = await storeFile(repo, req, original.itemId, INVOICE_COLS.taxReceiptFile);
+      const receiptNo = doc.invoice_number.value ?? "";
+      // Close the file only when accounts already marked it paid. A receipt that arrives before payment
+      // is attached but must not skip the approvals; a second receipt for a closed file is just noted.
+      const awaiting = original.status === STATUS_LABELS.paid_awaiting_receipt;
+      const closed = original.status === STATUS_LABELS.paid_receipt_received;
+      const warnings = [...decision.warnings];
+      let file: { fileUploaded: boolean; fileError?: string } = { fileUploaded: false };
+      if (awaiting) {
+        await repo.updateInvoice(original.itemId, { [INVOICE_COLS.status]: { label: STATUS_LABELS.paid_receipt_received }, [INVOICE_COLS.stageEnteredAt]: { date: toIso(today) } });
+        await repo.addUpdate(original.itemId, `📥 התקבלה במייל חשבונית מס קבלה ${receiptNo} מ-${req.from}. התיק נסגר.`);
+        file = await storeFile(repo, req, original.itemId, INVOICE_COLS.taxReceiptFile);
+      } else if (closed) {
+        warnings.push("כבר התקבלה חשבונית מס קבלה לחשבונית זו – הקובץ לא צורף שוב");
+        await repo.addUpdate(original.itemId, `ℹ️ התקבלה שוב חשבונית מס קבלה ${receiptNo} מ-${req.from}. התיק כבר סגור – לא בוצע שינוי.`);
+      } else {
+        warnings.push(`חשבונית מס קבלה התקבלה לפני סימון התשלום (סטטוס: ${original.status ?? "לא ידוע"}) – הסטטוס לא שונה`);
+        await repo.addUpdate(
+          original.itemId,
+          `⚠️ התקבלה חשבונית מס קבלה ${receiptNo} מ-${req.from} לפני שהחשבונית סומנה "שולם" (סטטוס נוכחי: ${original.status ?? "לא ידוע"}).\n` +
+            "הקובץ צורף, הסטטוס לא שונה – יש לבדוק מול הנהלת החשבונות אם בוצע תשלום מחוץ למערכת.",
+        );
+        file = await storeFile(repo, req, original.itemId, INVOICE_COLS.taxReceiptFile);
+      }
+      const outStatus = awaiting ? decision.statusLabel : original.status ?? decision.statusLabel;
       out.push({
-        index: i, action: "receipt_attached", itemId: original.itemId, itemName: original.name, fileColumn: INVOICE_COLS.taxReceiptFile,
-        status: decision.statusLabel, statusCode: decision.status, blocking: [], warnings: decision.warnings,
+        index: i, action: awaiting ? "receipt_attached" : closed ? "receipt_already_received" : "receipt_before_payment",
+        itemId: original.itemId, itemName: original.name, fileColumn: INVOICE_COLS.taxReceiptFile,
+        status: outStatus, statusCode: awaiting ? decision.status : statusCodeOf(original.status) ?? decision.status, blocking: [], warnings,
         supplier: { itemId: supplier?.itemId ?? null, created: false }, needsPmApproval: false, ...file,
       });
       continue;

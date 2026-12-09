@@ -996,7 +996,15 @@
     "project_raw": "פרויקט P-102 פארק העסקים יקנעם",
     "referenced_invoice_number": null,
     "is_copy": false,
-    "line_items": []
+    "line_items": [
+     {
+      "description": "עבודות אינסטלציה לפי הסכם מסגרת – חשבון חלקי מס' 3 (40% מהיקף העבודה)",
+      "unit": null,
+      "quantity": null,
+      "unit_price": null,
+      "line_total": 18500
+     }
+    ]
    }
   ],
   "expected_status": "pending_pm"
