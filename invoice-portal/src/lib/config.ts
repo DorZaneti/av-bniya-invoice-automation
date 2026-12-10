@@ -21,8 +21,8 @@ export const CLAUDE_MODEL_FAST = process.env.CLAUDE_MODEL_FAST ?? "claude-haiku-
 
 const num = (v: string | undefined, d: number) => (v !== undefined && v !== "" && !Number.isNaN(Number(v)) ? Number(v) : d);
 export const AI = {
-  /** strong (default until the live eval passes) | cascade (Haiku first, Sonnet on doubt) | fast (Haiku only – eval use) */
-  mode: (["cascade", "strong", "fast"].includes(process.env.AI_MODE ?? "") ? process.env.AI_MODE : "strong") as "cascade" | "strong" | "fast",
+  /** cascade (default – live eval 2026-12-10: 45/45 statuses, 229/229 fields on fast-only docs, $0.009/file) | strong (Sonnet only) | fast (Haiku only – eval use) */
+  mode: (["cascade", "strong", "fast"].includes(process.env.AI_MODE ?? "") ? process.env.AI_MODE : "cascade") as "cascade" | "strong" | "fast",
   /** Share of clean fast readings that the strong model re-reads anyway (spot check). */
   sampleRate: num(process.env.AI_SAMPLE_RATE, 0.1),
   /** Invoices from this total (₪) always go to the strong model; 0 = off. */
