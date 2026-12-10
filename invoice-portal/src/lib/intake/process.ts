@@ -118,8 +118,10 @@ function invoiceColumns(
   set(INVOICE_COLS.extractedProject, doc.project.raw_text);
   set(INVOICE_COLS.duplicateOf, duplicateOf);
   // Duplicates do not get a key, so receipts / later duplicates always match the ORIGINAL item.
-  if (d.normalized.supplierTaxId && d.normalized.invoiceNumberKey && d.route === "invoice" && d.status !== "duplicate") {
-    set(INVOICE_COLS.dedupeKey, `${d.normalized.supplierTaxId}|${d.normalized.invoiceNumberKey}`);
+  // No ח.פ. on the document but the supplier was matched by name → key on the supplier's known ID.
+  const keyTaxId = d.normalized.supplierTaxId ?? (supplier?.taxId || null);
+  if (keyTaxId && d.normalized.invoiceNumberKey && d.route === "invoice" && d.status !== "duplicate") {
+    set(INVOICE_COLS.dedupeKey, `${keyTaxId}|${d.normalized.invoiceNumberKey}`);
   }
   return cv;
 }

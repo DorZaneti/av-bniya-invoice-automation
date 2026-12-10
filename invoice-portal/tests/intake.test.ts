@@ -179,6 +179,8 @@ describe("processAttachment", () => {
     const r = await processAttachment(req({ messageId: "m5@mail" }), deps(repo, [noId]));
     expect(r.documents[0]).toMatchObject({ statusCode: "manual_review", supplier: { itemId: repo.suppliers[0].itemId, created: false } });
     expect(r.documents[0].blocking.join()).toContain("שויך לפי שם");
+    // keyed on the supplier's known ID, so a resend of 7790 (with or without the ID) is a duplicate
+    expect(repo.invoices.at(-1)!.cv[INVOICE_COLS.dedupeKey]).toBe(`${repo.suppliers[0].taxId}|7790`);
     const dupNoId = doc({ supplier_tax_id: f<string>(null), supplier_name: f('ברזל הצפון בע"מ') }); // same number as the first (7781)
     const r2 = await processAttachment(req({ messageId: "m6@mail" }), deps(repo, [dupNoId]));
     expect(r2.documents[0].statusCode).toBe("duplicate");
