@@ -10,6 +10,8 @@ import { workflowDeps } from "@/lib/workflow/server";
 import { syncDashboardItem } from "@/lib/workflow/dashboard";
 
 export const runtime = "nodejs";
+const SIGNATURE_IMAGE_MAX_BYTES = 15_000;
+
 export const maxDuration = 300; // Claude on a multi-page PDF can take a while
 export const dynamic = "force-dynamic";
 
@@ -55,6 +57,11 @@ export async function POST(req: Request) {
 
   const fileBase64 = body.fileBase64!.replace(/^data:[^;]+;base64,/, "");
   if ((fileBase64.length * 3) / 4 > MAX_FILE_BYTES) return fail(413, "input", "file larger than 3.5 MB", false);
+
+  // A tiny image is almost always an email-signature logo or icon, not an invoice – skip it quietly.
+  if (mediaType.startsWith("image/") && (fileBase64.length * 3) / 4 < SIGNATURE_IMAGE_MAX_BYTES) {
+    return NextResponse.json({ ok: true, ignored: "small image – probably an email signature or logo", documents: [] });
+  }
 
   const request: IntakeRequest = {
     // monday text columns strip anything that looks like an HTML tag, so "<id@host>" would be stored as "".

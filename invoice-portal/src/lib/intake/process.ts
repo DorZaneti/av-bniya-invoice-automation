@@ -161,18 +161,23 @@ export async function processAttachment(req: IntakeRequest, deps: IntakeDeps): P
     const taxId = normalizeTaxId(doc.supplier_tax_id.value);
     const isReceipt = doc.doc_type === "tax_invoice_receipt" || doc.doc_type === "receipt";
     let supplier = taxId ? await repo.findSupplierByTaxId(taxId) : null;
+    // No ח.פ. on the document: fall back to the supplier's name, so the item is still linked (spec: "by ח.פ. or name").
+    const byName = !taxId && !supplier && doc.supplier_name.value ? await repo.findSupplierByName(doc.supplier_name.value) : null;
+    if (byName) supplier = byName;
+    const dedupeTaxId = taxId ?? byName?.taxId ?? null;
 
     // Duplicate (invoices) or original-invoice match (receipts) by "taxId|numberKey".
     const key = invoiceNumberKey(doc.invoice_number.value);
     const refKey = invoiceNumberKey(doc.referenced_invoice_number.value);
-    const duplicate = !isReceipt && taxId && key ? await repo.findInvoiceBy("dedupe_key", `${taxId}|${key}`) : null;
-    const original = isReceipt && taxId && refKey ? await repo.findInvoiceBy("dedupe_key", `${taxId}|${refKey}`) : null;
+    const duplicate = !isReceipt && dedupeTaxId && key ? await repo.findInvoiceBy("dedupe_key", `${dedupeTaxId}|${key}`) : null;
+    const original = isReceipt && dedupeTaxId && refKey ? await repo.findInvoiceBy("dedupe_key", `${dedupeTaxId}|${refKey}`) : null;
 
     const decision = validateDocument(doc, {
       today,
       supplier: supplier ? { itemId: supplier.itemId, name: supplier.name, paymentTerms: supplier.paymentTerms } : null,
       duplicateOfItemId: duplicate?.itemId ?? null,
       matchedInvoiceItemId: original?.itemId ?? null,
+      supplierMatchedByName: !!byName,
     });
 
     // ---- Tax receipt matched to its invoice → update the original item, no new row ----

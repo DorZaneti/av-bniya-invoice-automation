@@ -153,3 +153,25 @@ describe("edge cases from sample set 2", () => {
     expect(validateDocument(doc({ line_items: lines }), ctx).status).toBe("pending_pm");
   });
 });
+
+describe("edge cases from sample set 3", () => {
+  it("blocks a foreign-currency invoice", () => {
+    const r = validateDocument(doc({ currency: f("USD") }), ctx);
+    expect(r.status).toBe("manual_review");
+    expect(r.blocking.join()).toContain("מטבע זר");
+    expect(validateDocument(doc({ currency: f("ILS") }), ctx).status).toBe("pending_pm");
+  });
+  it("accepts an exempt dealer's transaction invoice with no VAT, with a warning", () => {
+    const r = validateDocument(doc({ doc_type: "transaction_invoice", doc_type_evidence: "חשבון עסקה", vat_amount: f(0), total_amount: f(14520), allocation_number: f<string>(null) }), ctx);
+    expect(r.status).toBe("pending_pm");
+    expect(r.warnings.join()).toContain("עוסק פטור");
+  });
+  it("still blocks a TAX invoice with zero VAT", () => {
+    expect(validateDocument(doc({ vat_amount: f(0), total_amount: f(14520) }), ctx).status).toBe("manual_review");
+  });
+  it("an invoice of exactly 5,000 ₪ before VAT needs no allocation number", () => {
+    const r = validateDocument(doc({ amount_before_vat: f(5000), vat_amount: f(900), total_amount: f(5900), allocation_number: f<string>(null),
+      line_items: [{ description: "x", unit: null, quantity: 1, unit_price: 5000, line_total: 5000 }] }), ctx);
+    expect(r.status).toBe("pending_pm");
+  });
+});

@@ -31,6 +31,12 @@ SUP = {
                    phone="03-9518822", email="office@gevess-merkaz.example", color="#5a5a5a", terms="שוטף+30"),
 }
 
+SUP["hilti"] = dict(name="Hilti (Schweiz) AG", tax_id="CHE-116.239.789 MWST", tax_label="VAT No.", address="Soodstrasse 61, Adliswil, Switzerland",
+                   phone="+41 44 712 2111", email="billing@hilti-ch.example", color="#c8102e", terms="Net 30")
+# exempt dealer (עוסק פטור) – a valid 9-digit ID, not in the suppliers board
+SUP["yossi"] = dict(name="יוסי דהן – שיפוצים ואחזקה", tax_id="039337761", tax_label="ע.פ.", address="רח' הגפן 4, חדרה",
+                    phone="052-7718840", email="yossi.renov@example.com", color="#6b4e16", terms="מזומן")
+
 OTHER_CUSTOMER = {"name": 'א.ב. יזמות ובנייה בע"מ', "tax_id": "515588127", "address": "רח' הנגר 7, הוד השרון"}
 
 INVOICES = [
@@ -173,15 +179,69 @@ INVOICES = [
          date="04/12/2026", project=None, allocation="204909901", ref="בגין חשבונית מס 7999",
          receipt=("העברה בנקאית", "04/12/2026"),
          lines=[("ברזל זיון 16 מ\"מ", "טון", 2, 3950)]),
+    # ---------- set 3: more edge cases ----------
+    # slightly out-of-focus phone photo – still readable, should go through normally
+    dict(file="33_ortek_2026-160_slightly-blurry.jpg", sup="ortek", title="חשבונית מס", number="2026-160", date="05/12/2026",
+         project="פרויקט P-102 פארק העסקים יקנעם", allocation="204910122", image="soft",
+         lines=[("התקנת תאורת חירום", "יח'", 18, 260), ("בדיקת מערכת חשמל", "קומפלט", 1, 1650)]),
+    # no date printed
+    dict(file="34_beton-hasharon_10560_no-date.pdf", sup="beton", title="חשבונית מס", number="10560", date=None,
+         project="פרויקט P-103 שכונת הדרים – כפר סבא", allocation="204910455",
+         lines=[("בטון ב-30", "מ\"ק", 18, 420)]),
+    # two pages – the totals are on page 2
+    dict(file="35_manofei-hagalil_3400_two-pages.pdf", sup="manofim", title="חשבונית מס", number="3400", date="05/12/2026",
+         project="פרויקט P-101 מגדלי הים – נתניה", allocation="204910788", page_break=True,
+         lines=[(f"השכרת עגורן צריח – יום {d}", "יום", 1, 1450) for d in range(1, 23)]),
+    # foreign supplier, US dollars, no Israeli ID, no VAT
+    dict(file="36_hilti_usd_foreign-currency.pdf", sup="hilti", title="חשבונית / Invoice", number="90071234", date="28/11/2026",
+         project="Site: Migdalei HaYam, Netanya (P-101)", allocation=None, currency="$", vat=0, vat_label="0% (export)",
+         lines=[("Anchor drill TE 60-ATC", "pcs", 2, 1890), ("Diamond core bits set", "set", 1, 640)]),
+    # scanned sideways (rotated 90°)
+    dict(file="37_zerem_4490_rotated-scan.jpg", sup="zerem", title="חשבונית מס", number="4490", date="04/12/2026",
+         project="פרויקט P-102 פארק העסקים יקנעם", allocation="204911020", image="rotated",
+         lines=[("צנרת ניקוז 110", "מטר", 90, 58), ("התקנת מפרידי שומן", "יח'", 2, 1450)]),
+    # the supplier's ח.פ. is missing – match by name, still blocked
+    dict(file="38_barzel-hatzafon_7895_no-tax-id.pdf", sup="barzel", title="חשבונית מס", number="7895", date="05/12/2026",
+         project="פרויקט P-101 מגדלי הים – נתניה", allocation="204911353", tax_id="",
+         lines=[("ברזל זיון 10 מ\"מ", "טון", 1.6, 3800)]),
+    # the same invoice as 13 (4471) with leading zeros in the number – still a duplicate
+    dict(file="39_zerem_004471_duplicate-leading-zeros.pdf", sup="zerem", title="חשבונית מס", number="004471", date="26/11/2026",
+         project="פרויקט P-101 מגדלי הים", allocation="204887106",
+         lines=[("צנרת מים פקסגול 25 מ\"מ", "מטר", 220, 24), ("התקנת מחלקי מים", "יח'", 14, 310)]),
+    # same number as Barzel's 7781 but a different supplier – NOT a duplicate
+    dict(file="40_ortek_7781_same-number-other-supplier.pdf", sup="ortek", title="חשבונית מס", number="7781", date="05/12/2026",
+         project="פרויקט P-103 שכונת הדרים – כפר סבא", allocation="204911686",
+         lines=[("לוחות חשמל קומתיים", "יח'", 3, 2400)]),
+    # one invoice for two projects – a person decides the split
+    dict(file="41_beton-hasharon_10575_two-projects.pdf", sup="beton", title="חשבונית מס", number="10575", date="05/12/2026",
+         project="פרויקטים: P-101 מגדלי הים (60%) ו-P-103 שכונת הדרים (40%)", allocation="204911919",
+         lines=[("בטון ב-30 – מגדלי הים", "מ\"ק", 24, 420), ("בטון ב-30 – שכונת הדרים", "מ\"ק", 16, 420)]),
+    # exempt dealer (עוסק פטור): transaction bill, no VAT
+    dict(file="42_yossi-dahan_88_exempt-dealer.pdf", sup="yossi", title="חשבון עסקה", number="88", date="03/12/2026",
+         project="פרויקט P-103 שכונת הדרים – כפר סבא", allocation=None, vat=0, vat_label="0% – עוסק פטור",
+         note_html="<div style='margin-top:10px'><b>עוסק פטור – אין חיוב במע\"מ.</b></div>",
+         lines=[("תיקוני טיח וצבע בחדר מדרגות", "קומפלט", 1, 2600), ("פינוי פסולת", "יח'", 1, 600)]),
+    # date written in words
+    dict(file="43_manofei-hagalil_3410_date-in-words.pdf", sup="manofim", title="חשבונית מס", number="3410", date="4 בדצמבר 2026",
+         project="פרויקט P-102 פארק העסקים יקנעם", allocation="204912252",
+         lines=[("השכרת במת הרמה 18 מ'", "יום", 5, 1150)]),
+    # exactly 5,000 ₪ before VAT – no allocation number needed ("above 5,000")
+    dict(file="44_ortek_2026-170_exactly-5000.pdf", sup="ortek", title="חשבונית מס", number="2026-170", date="05/12/2026",
+         project="פרויקט P-101 מגדלי הים – נתניה", allocation=None,
+         lines=[("עבודות חשמל בלובי", "קומפלט", 1, 5000)]),
 ]
 
 
+CUR = {"sym": "₪"}
+
+
 def money(x):
-    return f"{x:,.2f} ₪"
+    return f"{x:,.2f} {CUR['sym']}"
 
 
 def render_html(inv):
     s = SUP[inv["sup"]]
+    CUR["sym"] = inv.get("currency", "₪")
     rows, subtotal = "", 0.0
     sign = -1 if inv.get("credit") else 1
     for i, line in enumerate(inv["lines"], 1):
@@ -195,7 +255,7 @@ def render_html(inv):
     vat = round(subtotal * inv.get("vat_rate", VAT), 2) if "vat" not in inv else inv["vat"]
     total = round(inv.get("total", subtotal + vat), 2)
     sub_printed = inv.get("subtotal_printed", subtotal)
-    vat_label = f"{round(inv.get('vat_rate', VAT) * 100):g}%"
+    vat_label = inv.get("vat_label") or f"{round(inv.get('vat_rate', VAT) * 100):g}%"
     if inv.get("no_vat_breakdown"):
         totals = f"<tr class='grand'><td>סה\"כ לתשלום</td><td>{money(total)}</td></tr>"
     else:
@@ -214,6 +274,9 @@ def render_html(inv):
     c = s["color"]
     cust = inv.get("customer", CUSTOMER)
     tax_id = inv.get("tax_id", s["tax_id"])
+    tax_line = f"{s.get('tax_label', 'ח.פ.')} {tax_id} · " if tax_id else ""
+    date_line = f"<div><b>תאריך:</b> {inv['date']}</div>" if inv.get("date") else ""
+    brk = "<div style='page-break-before:always'></div>" if inv.get("page_break") else ""
     table = (f"<table class='lines'><tr><th>#</th><th>תיאור</th><th>יחידה</th><th>כמות</th><th>מחיר יחידה</th><th>סה\"כ</th></tr>{rows}</table>"
              if inv["lines"] else f"<div class='box' style='margin-top:10px'>{inv.get('body_text', '')}</div>")
     return f"""<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><style>
@@ -245,16 +308,18 @@ table.tot tr.grand td {{ font-weight:700; font-size:15px; background:#f0f0f0; }}
 {stamp}
 <div class="head">
   <div><div class="logo">{s['name']}</div>
-  <div class="small">ח.פ. {tax_id} · {s['address']}<br>טל' {s['phone']} · {s['email']}</div></div>
+  <div class="small">{tax_line}{s['address']}<br>טל' {s['phone']} · {s['email']}</div></div>
   <div class="small" style="text-align:left">מקור</div>
 </div>
 <h1>{inv['title']} {num}</h1>
 <div class="meta">
   <div class="box"><b>לכבוד:</b> {cust['name']}<br>ח.פ. {cust['tax_id']} · {cust['address']}{proj}</div>
-  <div><div><b>תאריך:</b> {inv['date']}</div>{alloc}{ref}<div><b>תנאי תשלום:</b> <bdi>{s['terms']}</bdi></div></div>
+  <div>{date_line}{alloc}{ref}<div><b>תנאי תשלום:</b> <bdi>{s['terms']}</bdi></div></div>
 </div>
 {table}
+{brk}
 <table class="tot">{totals}</table>
+{inv.get('note_html', '')}
 {receipt}
 <div class="foot">מסמך זה הופק באופן ממוחשב. ספק בדוי לצורך הדגמה בלבד.</div>
 </body></html>""", dict(subtotal=subtotal, vat=vat, total=total)
@@ -272,8 +337,13 @@ import sys
 ONLY_FROM = int(sys.argv[1]) if len(sys.argv) > 1 else 1  # e.g. `python make_invoices.py 12` → only files 12+
 
 
-def photo(png, target, blur):
+def photo(png, target, mode):
+    blur = mode == "blur"
     im = Image.open(png).convert("RGB")
+    if mode == "rotated":  # scanned sideways
+        im = im.rotate(90, expand=True)
+    if mode == "soft":  # slightly out of focus, still readable
+        im = im.filter(ImageFilter.GaussianBlur(1.3))
     # simulate a phone photo: warm tint, slight rotation, blur, noise
     im = ImageEnhance.Color(im).enhance(0.85)
     im = Image.blend(im, Image.new("RGB", im.size, (255, 244, 225)), 0.12)
@@ -299,7 +369,7 @@ def render_to(inv, target):
     if inv.get("image"):
         png = OUT / "tmp.png"
         chrome([f"--screenshot={png}", "--window-size=820,1160", "--hide-scrollbars", f"file://{hp}"])
-        photo(png, target, inv["image"] == "blur")
+        photo(png, target, inv["image"])
         png.unlink()
     else:
         chrome(["--no-pdf-header-footer", f"--print-to-pdf={target}", f"file://{hp}"])

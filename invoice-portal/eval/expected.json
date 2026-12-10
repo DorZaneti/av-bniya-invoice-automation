@@ -1322,5 +1322,573 @@
    }
   ],
   "expected_status": "manual_review"
+ },
+ {
+  "file": "33_ortek_2026-160_slightly-blurry.jpg",
+  "email": "E33",
+  "documents": [
+   {
+    "doc_type": "tax_invoice",
+    "supplier_name": "אור-תק חשמל ותאורה בע\"מ",
+    "supplier_tax_id": "516203981",
+    "invoice_number": "2026-160",
+    "invoice_date": "2026-12-05",
+    "amount_before_vat": 6330.0,
+    "vat_amount": 1139.4,
+    "total_amount": 7469.4,
+    "allocation_number": "204910122",
+    "project_code": "P-102",
+    "project_raw": "פרויקט P-102 פארק העסקים יקנעם",
+    "referenced_invoice_number": null,
+    "is_copy": false,
+    "line_items": [
+     {
+      "description": "התקנת תאורת חירום",
+      "unit": "יח'",
+      "quantity": 18,
+      "unit_price": 260,
+      "line_total": 4680
+     },
+     {
+      "description": "בדיקת מערכת חשמל",
+      "unit": "קומפלט",
+      "quantity": 1,
+      "unit_price": 1650,
+      "line_total": 1650
+     }
+    ]
+   }
+  ],
+  "expected_status": "pending_pm"
+ },
+ {
+  "file": "34_beton-hasharon_10560_no-date.pdf",
+  "email": "E34",
+  "documents": [
+   {
+    "doc_type": "tax_invoice",
+    "supplier_name": "בטון השרון בע\"מ",
+    "supplier_tax_id": "514782366",
+    "invoice_number": "10560",
+    "invoice_date": null,
+    "amount_before_vat": 7560.0,
+    "vat_amount": 1360.8,
+    "total_amount": 8920.8,
+    "allocation_number": "204910455",
+    "project_code": "P-103",
+    "project_raw": "פרויקט P-103 שכונת הדרים – כפר סבא",
+    "referenced_invoice_number": null,
+    "is_copy": false,
+    "line_items": [
+     {
+      "description": "בטון ב-30",
+      "unit": "מ\"ק",
+      "quantity": 18,
+      "unit_price": 420,
+      "line_total": 7560
+     }
+    ]
+   }
+  ],
+  "expected_status": "manual_review"
+ },
+ {
+  "file": "35_manofei-hagalil_3400_two-pages.pdf",
+  "email": "E35",
+  "documents": [
+   {
+    "doc_type": "tax_invoice",
+    "supplier_name": "מנופי הגליל השכרות בע\"מ",
+    "supplier_tax_id": "515640217",
+    "invoice_number": "3400",
+    "invoice_date": "2026-12-05",
+    "amount_before_vat": 31900.0,
+    "vat_amount": 5742.0,
+    "total_amount": 37642.0,
+    "allocation_number": "204910788",
+    "project_code": "P-101",
+    "project_raw": "פרויקט P-101 מגדלי הים – נתניה",
+    "referenced_invoice_number": null,
+    "is_copy": false,
+    "line_items": [
+     {
+      "description": "השכרת עגורן צריח – יום 1",
+      "unit": "יום",
+      "quantity": 1,
+      "unit_price": 1450,
+      "line_total": 1450
+     },
+     {
+      "description": "השכרת עגורן צריח – יום 2",
+      "unit": "יום",
+      "quantity": 1,
+      "unit_price": 1450,
+      "line_total": 1450
+     },
+     {
+      "description": "השכרת עגורן צריח – יום 3",
+      "unit": "יום",
+      "quantity": 1,
+      "unit_price": 1450,
+      "line_total": 1450
+     },
+     {
+      "description": "השכרת עגורן צריח – יום 4",
+      "unit": "יום",
+      "quantity": 1,
+      "unit_price": 1450,
+      "line_total": 1450
+     },
+     {
+      "description": "השכרת עגורן צריח – יום 5",
+      "unit": "יום",
+      "quantity": 1,
+      "unit_price": 1450,
+      "line_total": 1450
+     },
+     {
+      "description": "השכרת עגורן צריח – יום 6",
+      "unit": "יום",
+      "quantity": 1,
+      "unit_price": 1450,
+      "line_total": 1450
+     },
+     {
+      "description": "השכרת עגורן צריח – יום 7",
+      "unit": "יום",
+      "quantity": 1,
+      "unit_price": 1450,
+      "line_total": 1450
+     },
+     {
+      "description": "השכרת עגורן צריח – יום 8",
+      "unit": "יום",
+      "quantity": 1,
+      "unit_price": 1450,
+      "line_total": 1450
+     },
+     {
+      "description": "השכרת עגורן צריח – יום 9",
+      "unit": "יום",
+      "quantity": 1,
+      "unit_price": 1450,
+      "line_total": 1450
+     },
+     {
+      "description": "השכרת עגורן צריח – יום 10",
+      "unit": "יום",
+      "quantity": 1,
+      "unit_price": 1450,
+      "line_total": 1450
+     },
+     {
+      "description": "השכרת עגורן צריח – יום 11",
+      "unit": "יום",
+      "quantity": 1,
+      "unit_price": 1450,
+      "line_total": 1450
+     },
+     {
+      "description": "השכרת עגורן צריח – יום 12",
+      "unit": "יום",
+      "quantity": 1,
+      "unit_price": 1450,
+      "line_total": 1450
+     },
+     {
+      "description": "השכרת עגורן צריח – יום 13",
+      "unit": "יום",
+      "quantity": 1,
+      "unit_price": 1450,
+      "line_total": 1450
+     },
+     {
+      "description": "השכרת עגורן צריח – יום 14",
+      "unit": "יום",
+      "quantity": 1,
+      "unit_price": 1450,
+      "line_total": 1450
+     },
+     {
+      "description": "השכרת עגורן צריח – יום 15",
+      "unit": "יום",
+      "quantity": 1,
+      "unit_price": 1450,
+      "line_total": 1450
+     },
+     {
+      "description": "השכרת עגורן צריח – יום 16",
+      "unit": "יום",
+      "quantity": 1,
+      "unit_price": 1450,
+      "line_total": 1450
+     },
+     {
+      "description": "השכרת עגורן צריח – יום 17",
+      "unit": "יום",
+      "quantity": 1,
+      "unit_price": 1450,
+      "line_total": 1450
+     },
+     {
+      "description": "השכרת עגורן צריח – יום 18",
+      "unit": "יום",
+      "quantity": 1,
+      "unit_price": 1450,
+      "line_total": 1450
+     },
+     {
+      "description": "השכרת עגורן צריח – יום 19",
+      "unit": "יום",
+      "quantity": 1,
+      "unit_price": 1450,
+      "line_total": 1450
+     },
+     {
+      "description": "השכרת עגורן צריח – יום 20",
+      "unit": "יום",
+      "quantity": 1,
+      "unit_price": 1450,
+      "line_total": 1450
+     },
+     {
+      "description": "השכרת עגורן צריח – יום 21",
+      "unit": "יום",
+      "quantity": 1,
+      "unit_price": 1450,
+      "line_total": 1450
+     },
+     {
+      "description": "השכרת עגורן צריח – יום 22",
+      "unit": "יום",
+      "quantity": 1,
+      "unit_price": 1450,
+      "line_total": 1450
+     }
+    ]
+   }
+  ],
+  "expected_status": "pending_pm"
+ },
+ {
+  "file": "36_hilti_usd_foreign-currency.pdf",
+  "email": "E36",
+  "documents": [
+   {
+    "doc_type": "tax_invoice",
+    "supplier_name": "Hilti (Schweiz) AG",
+    "supplier_tax_id": "CHE-116.239.789 MWST",
+    "invoice_number": "90071234",
+    "invoice_date": "2026-11-28",
+    "amount_before_vat": 4420.0,
+    "vat_amount": 0,
+    "total_amount": 4420.0,
+    "allocation_number": null,
+    "project_code": "P-101",
+    "project_raw": "Site: Migdalei HaYam, Netanya (P-101)",
+    "referenced_invoice_number": null,
+    "is_copy": false,
+    "line_items": [
+     {
+      "description": "Anchor drill TE 60-ATC",
+      "unit": "pcs",
+      "quantity": 2,
+      "unit_price": 1890,
+      "line_total": 3780
+     },
+     {
+      "description": "Diamond core bits set",
+      "unit": "set",
+      "quantity": 1,
+      "unit_price": 640,
+      "line_total": 640
+     }
+    ],
+    "check": [
+     "invoice_number",
+     "total_amount",
+     "invoice_date"
+    ],
+    "currency": "USD"
+   }
+  ],
+  "expected_status": "manual_review"
+ },
+ {
+  "file": "37_zerem_4490_rotated-scan.jpg",
+  "email": "E37",
+  "documents": [
+   {
+    "doc_type": "tax_invoice",
+    "supplier_name": "זרם אינסטלציה ומים בע\"מ",
+    "supplier_tax_id": "512870437",
+    "invoice_number": "4490",
+    "invoice_date": "2026-12-04",
+    "amount_before_vat": 8120.0,
+    "vat_amount": 1461.6,
+    "total_amount": 9581.6,
+    "allocation_number": "204911020",
+    "project_code": "P-102",
+    "project_raw": "פרויקט P-102 פארק העסקים יקנעם",
+    "referenced_invoice_number": null,
+    "is_copy": false,
+    "line_items": [
+     {
+      "description": "צנרת ניקוז 110",
+      "unit": "מטר",
+      "quantity": 90,
+      "unit_price": 58,
+      "line_total": 5220
+     },
+     {
+      "description": "התקנת מפרידי שומן",
+      "unit": "יח'",
+      "quantity": 2,
+      "unit_price": 1450,
+      "line_total": 2900
+     }
+    ]
+   }
+  ],
+  "expected_status": "pending_pm"
+ },
+ {
+  "file": "38_barzel-hatzafon_7895_no-tax-id.pdf",
+  "email": "E38",
+  "documents": [
+   {
+    "doc_type": "tax_invoice",
+    "supplier_name": "ברזל הצפון בע\"מ",
+    "supplier_tax_id": null,
+    "invoice_number": "7895",
+    "invoice_date": "2026-12-05",
+    "amount_before_vat": 6080.0,
+    "vat_amount": 1094.4,
+    "total_amount": 7174.4,
+    "allocation_number": "204911353",
+    "project_code": "P-101",
+    "project_raw": "פרויקט P-101 מגדלי הים – נתניה",
+    "referenced_invoice_number": null,
+    "is_copy": false,
+    "line_items": [
+     {
+      "description": "ברזל זיון 10 מ\"מ",
+      "unit": "טון",
+      "quantity": 1.6,
+      "unit_price": 3800,
+      "line_total": 6080.0
+     }
+    ]
+   }
+  ],
+  "expected_status": "manual_review"
+ },
+ {
+  "file": "39_zerem_004471_duplicate-leading-zeros.pdf",
+  "email": "E39",
+  "documents": [
+   {
+    "doc_type": "tax_invoice",
+    "supplier_name": "זרם אינסטלציה ומים בע\"מ",
+    "supplier_tax_id": "512870437",
+    "invoice_number": "004471",
+    "invoice_date": "2026-11-26",
+    "amount_before_vat": 9620.0,
+    "vat_amount": 1731.6,
+    "total_amount": 11351.6,
+    "allocation_number": "204887106",
+    "project_code": "P-101",
+    "project_raw": "פרויקט P-101 מגדלי הים",
+    "referenced_invoice_number": null,
+    "is_copy": false,
+    "line_items": [
+     {
+      "description": "צנרת מים פקסגול 25 מ\"מ",
+      "unit": "מטר",
+      "quantity": 220,
+      "unit_price": 24,
+      "line_total": 5280
+     },
+     {
+      "description": "התקנת מחלקי מים",
+      "unit": "יח'",
+      "quantity": 14,
+      "unit_price": 310,
+      "line_total": 4340
+     }
+    ]
+   }
+  ],
+  "expected_status": "duplicate"
+ },
+ {
+  "file": "40_ortek_7781_same-number-other-supplier.pdf",
+  "email": "E40",
+  "documents": [
+   {
+    "doc_type": "tax_invoice",
+    "supplier_name": "אור-תק חשמל ותאורה בע\"מ",
+    "supplier_tax_id": "516203981",
+    "invoice_number": "7781",
+    "invoice_date": "2026-12-05",
+    "amount_before_vat": 7200.0,
+    "vat_amount": 1296.0,
+    "total_amount": 8496.0,
+    "allocation_number": "204911686",
+    "project_code": "P-103",
+    "project_raw": "פרויקט P-103 שכונת הדרים – כפר סבא",
+    "referenced_invoice_number": null,
+    "is_copy": false,
+    "line_items": [
+     {
+      "description": "לוחות חשמל קומתיים",
+      "unit": "יח'",
+      "quantity": 3,
+      "unit_price": 2400,
+      "line_total": 7200
+     }
+    ]
+   }
+  ],
+  "expected_status": "pending_pm"
+ },
+ {
+  "file": "41_beton-hasharon_10575_two-projects.pdf",
+  "email": "E41",
+  "documents": [
+   {
+    "doc_type": "tax_invoice",
+    "supplier_name": "בטון השרון בע\"מ",
+    "supplier_tax_id": "514782366",
+    "invoice_number": "10575",
+    "invoice_date": "2026-12-05",
+    "amount_before_vat": 16800.0,
+    "vat_amount": 3024.0,
+    "total_amount": 19824.0,
+    "allocation_number": "204911919",
+    "project_code": null,
+    "project_raw": "פרויקטים: P-101 מגדלי הים (60%) ו-P-103 שכונת הדרים (40%)",
+    "referenced_invoice_number": null,
+    "is_copy": false,
+    "line_items": [
+     {
+      "description": "בטון ב-30 – מגדלי הים",
+      "unit": "מ\"ק",
+      "quantity": 24,
+      "unit_price": 420,
+      "line_total": 10080
+     },
+     {
+      "description": "בטון ב-30 – שכונת הדרים",
+      "unit": "מ\"ק",
+      "quantity": 16,
+      "unit_price": 420,
+      "line_total": 6720
+     }
+    ],
+    "project_status": "uncertain"
+   }
+  ],
+  "expected_status": "manual_project"
+ },
+ {
+  "file": "42_yossi-dahan_88_exempt-dealer.pdf",
+  "email": "E42",
+  "documents": [
+   {
+    "doc_type": "transaction_invoice",
+    "supplier_name": "יוסי דהן – שיפוצים ואחזקה",
+    "supplier_tax_id": "039337761",
+    "invoice_number": "88",
+    "invoice_date": "2026-12-03",
+    "amount_before_vat": 3200.0,
+    "vat_amount": 0,
+    "total_amount": 3200.0,
+    "allocation_number": null,
+    "project_code": "P-103",
+    "project_raw": "פרויקט P-103 שכונת הדרים – כפר סבא",
+    "referenced_invoice_number": null,
+    "is_copy": false,
+    "line_items": [
+     {
+      "description": "תיקוני טיח וצבע בחדר מדרגות",
+      "unit": "קומפלט",
+      "quantity": 1,
+      "unit_price": 2600,
+      "line_total": 2600
+     },
+     {
+      "description": "פינוי פסולת",
+      "unit": "יח'",
+      "quantity": 1,
+      "unit_price": 600,
+      "line_total": 600
+     }
+    ]
+   }
+  ],
+  "expected_status": "pending_pm"
+ },
+ {
+  "file": "43_manofei-hagalil_3410_date-in-words.pdf",
+  "email": "E43",
+  "documents": [
+   {
+    "doc_type": "tax_invoice",
+    "supplier_name": "מנופי הגליל השכרות בע\"מ",
+    "supplier_tax_id": "515640217",
+    "invoice_number": "3410",
+    "invoice_date": "2026-12-04",
+    "amount_before_vat": 5750.0,
+    "vat_amount": 1035.0,
+    "total_amount": 6785.0,
+    "allocation_number": "204912252",
+    "project_code": "P-102",
+    "project_raw": "פרויקט P-102 פארק העסקים יקנעם",
+    "referenced_invoice_number": null,
+    "is_copy": false,
+    "line_items": [
+     {
+      "description": "השכרת במת הרמה 18 מ'",
+      "unit": "יום",
+      "quantity": 5,
+      "unit_price": 1150,
+      "line_total": 5750
+     }
+    ]
+   }
+  ],
+  "expected_status": "pending_pm"
+ },
+ {
+  "file": "44_ortek_2026-170_exactly-5000.pdf",
+  "email": "E44",
+  "documents": [
+   {
+    "doc_type": "tax_invoice",
+    "supplier_name": "אור-תק חשמל ותאורה בע\"מ",
+    "supplier_tax_id": "516203981",
+    "invoice_number": "2026-170",
+    "invoice_date": "2026-12-05",
+    "amount_before_vat": 5000.0,
+    "vat_amount": 900.0,
+    "total_amount": 5900.0,
+    "allocation_number": null,
+    "project_code": "P-101",
+    "project_raw": "פרויקט P-101 מגדלי הים – נתניה",
+    "referenced_invoice_number": null,
+    "is_copy": false,
+    "line_items": [
+     {
+      "description": "עבודות חשמל בלובי",
+      "unit": "קומפלט",
+      "quantity": 1,
+      "unit_price": 5000,
+      "line_total": 5000
+     }
+    ]
+   }
+  ],
+  "expected_status": "pending_pm"
  }
 ]

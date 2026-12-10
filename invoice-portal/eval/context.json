@@ -205,6 +205,66 @@
    "from": "office@barzel-hatzafon.example",
    "subject": "חשבונית 9150",
    "body": ""
+  },
+  "E33": {
+   "from": "ortek@ortek.example",
+   "subject": "חשבונית 2026-160",
+   "body": ""
+  },
+  "E34": {
+   "from": "billing@beton-hasharon.example",
+   "subject": "חשבונית 10560",
+   "body": ""
+  },
+  "E35": {
+   "from": "rent@manofei-hagalil.example",
+   "subject": "חשבונית 3400",
+   "body": ""
+  },
+  "E36": {
+   "from": "billing@hilti-ch.example",
+   "subject": "חשבונית 90071234",
+   "body": ""
+  },
+  "E37": {
+   "from": "zerem@zerem-water.example",
+   "subject": "חשבונית 4490",
+   "body": ""
+  },
+  "E38": {
+   "from": "office@barzel-hatzafon.example",
+   "subject": "חשבונית 7895",
+   "body": ""
+  },
+  "E39": {
+   "from": "zerem@zerem-water.example",
+   "subject": "חשבונית 004471",
+   "body": ""
+  },
+  "E40": {
+   "from": "ortek@ortek.example",
+   "subject": "חשבונית 7781",
+   "body": ""
+  },
+  "E41": {
+   "from": "billing@beton-hasharon.example",
+   "subject": "חשבונית 10575",
+   "body": ""
+  },
+  "E42": {
+   "from": "yossi.renov@example.com",
+   "subject": "חשבונית 88",
+   "body": ""
+  },
+  "E43": {
+   "from": "rent@manofei-hagalil.example",
+   "subject": "חשבונית 3410",
+   "body": ""
+  },
+  "E44": {
+   "from": "ortek@ortek.example",
+   "subject": "חשבונית 2026-170",
+   "body": ""
   }
  }
 }

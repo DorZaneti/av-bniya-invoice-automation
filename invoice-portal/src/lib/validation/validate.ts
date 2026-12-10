@@ -15,6 +15,8 @@ export interface ValidationContext {
   duplicateOfItemId: string | null;
   /** Item ID of the original invoice a tax-invoice-receipt settles (receipt route only). */
   matchedInvoiceItemId?: string | null;
+  /** The supplier was matched by name because the document has no ח.פ. */
+  supplierMatchedByName?: boolean;
 }
 
 export type Route = "invoice" | "tax_receipt";
@@ -100,7 +102,12 @@ export function validateDocument(doc: ExtractedDocument, ctx: ValidationContext)
 
   // Supplier: tax ID is the matching key; a name alone is not enough.
   if (!supplierTaxId) {
-    blocking.push(doc.supplier_name.value ? `חסר ח.פ. ספק (שם: ${doc.supplier_name.value})` : "לא זוהה ספק");
+    // A tax document without the supplier's ID is not valid, even when we recognise the name.
+    blocking.push(
+      ctx.supplierMatchedByName && ctx.supplier
+        ? `חסר ח.פ. ספק בחשבונית – שויך לפי שם ל"${ctx.supplier.name}"; יש לבקש מהספק חשבונית תקינה`
+        : doc.supplier_name.value ? `חסר ח.פ. ספק (שם: ${doc.supplier_name.value})` : "לא זוהה ספק",
+    );
   } else if (doc.supplier_tax_id.status === "uncertain") {
     blocking.push(`ח.פ. ספק לא ודאי (${doc.supplier_tax_id.evidence ?? supplierTaxId})`);
   } else if (!isValidIsraeliTaxId(supplierTaxId)) {
@@ -119,7 +126,13 @@ export function validateDocument(doc: ExtractedDocument, ctx: ValidationContext)
   if (before !== null && vat !== null && total !== null && !near(before + vat, total)) {
     blocking.push(`סכום לפני מע"מ + מע"מ (${fmt(before + vat)}) לא שווה לסכום הכולל (${fmt(total)})`);
   }
-  if (before !== null && vat !== null && !near(before * VAT_RATE, vat)) {
+  // Foreign currency: amounts, VAT and the allocation rules are all ILS-based – a person must handle it.
+  const currency = (doc.currency.value ?? "").trim().toUpperCase();
+  if (currency && !/^(ILS|NIS|₪|ש"ח|ש״ח|שח)$/.test(currency)) blocking.push(`החשבונית במטבע זר (${doc.currency.value}) – נדרש טיפול ידני`);
+  // No VAT on a transaction invoice / receipt = typically an exempt dealer (עוסק פטור), who may not charge VAT.
+  const exemptDealer = vat === 0 && (doc.doc_type === "transaction_invoice" || doc.doc_type === "receipt");
+  if (exemptDealer) warnings.push('ללא מע"מ – כנראה עוסק פטור; לוודא את סטטוס הספק');
+  if (before !== null && vat !== null && !exemptDealer && !near(before * VAT_RATE, vat)) {
     blocking.push(`המע"מ (${fmt(vat)}) אינו ${VAT_RATE * 100}% מהסכום לפני מע"מ (צפוי ${fmt(before * VAT_RATE)})`);
   }
   const lineTotals = doc.line_items.map((l) => l.line_total).filter((x): x is number => typeof x === "number");

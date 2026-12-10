@@ -15,6 +15,7 @@ import type { ExtractedDocument, RawDocument, RawField } from "../src/lib/agent/
 import { normalizeDocument } from "../src/lib/agent/normalize";
 import { invoiceNumberKey, reviewNotes, validateDocument } from "../src/lib/validation/validate";
 import { parseIsoDate } from "../src/lib/validation/dates";
+import { normalizeSupplierName } from "../src/lib/monday/repo";
 import { normalizeTaxId } from "../src/lib/validation/taxId";
 
 const ROOT = path.resolve(__dirname, "..");
@@ -34,6 +35,7 @@ interface ExpectedDoc {
   title?: string;
   customer_tax_id?: string;
   project_status?: "clear" | "uncertain" | "missing";
+  currency?: string;
   uncertain_fields?: string[];
 }
 interface ExpectedRow { file: string; email: string; documents: ExpectedDoc[]; expected_status: string }
@@ -52,11 +54,11 @@ const r = (value: string | number | null): RawField =>
 function mockExtraction(e: ExpectedDoc): ExtractedDocument {
   const raw: RawDocument = {
     doc_type: e.doc_type as RawDocument["doc_type"], doc_type_evidence: e.title ?? e.doc_type,
-    supplier_name: r(e.supplier_name), supplier_tax_id: r(e.supplier_tax_id),
+    supplier_name: r(e.supplier_name), supplier_tax_id: r(e.supplier_tax_id ?? null),
     customer_name: r('אב בנייה וניהול פרויקטים בע"מ'), customer_tax_id: r(e.customer_tax_id ?? "515000123"),
     invoice_number: r(e.invoice_number), invoice_date: r(e.invoice_date),
     amount_before_vat: r(e.amount_before_vat), vat_amount: r(e.vat_amount), total_amount: r(e.total_amount),
-    currency: r("ILS"), allocation_number: r(e.allocation_number), referenced_invoice_number: r(e.referenced_invoice_number),
+    currency: r(e.currency ?? "ILS"), allocation_number: r(e.allocation_number), referenced_invoice_number: r(e.referenced_invoice_number),
     project: { code: e.project_code ?? "", raw_text: e.project_raw ?? "", source: e.project_raw ? "document" : "none", status: e.project_status ?? (e.project_code ? "clear" : "missing") },
     line_items: e.line_items.map((l) => ({
       description: l.description, unit: l.unit ?? "", quantity: String(l.quantity ?? ""),
@@ -156,16 +158,21 @@ async function main() {
       const checks = want ? compare(doc, want) : [];
       fieldOk += checks.filter((c) => c.ok).length; fieldAll += checks.length;
 
-      const taxId = normalizeTaxId(doc.supplier_tax_id.value);
+      const docTaxId = normalizeTaxId(doc.supplier_tax_id.value);
       const key = invoiceNumberKey(doc.invoice_number.value);
-      const supplier = ctxData.suppliers.find((s: { taxId: string }) => s.taxId === taxId) ?? null;
+      // same lookup as production: by ח.פ., else by normalised name
+      const byName = !docTaxId && doc.supplier_name.value
+        ? ctxData.suppliers.find((s: { name: string }) => normalizeSupplierName(s.name) === normalizeSupplierName(doc.supplier_name.value!)) ?? null
+        : null;
+      const supplier = ctxData.suppliers.find((s: { taxId: string }) => s.taxId === docTaxId) ?? byName;
+      const taxId = docTaxId ?? byName?.taxId ?? null;
       const isReceipt = doc.doc_type === "tax_invoice_receipt" || doc.doc_type === "receipt";
       const dup = !isReceipt && taxId && key ? registry.find((r) => r.taxId === taxId && r.key === key) : undefined;
       const refKey = invoiceNumberKey(doc.referenced_invoice_number.value);
       const matched = isReceipt && taxId && refKey ? registry.find((r) => r.taxId === taxId && r.key === refKey) : undefined;
 
       const decision = validateDocument(doc, {
-        today, supplier, duplicateOfItemId: dup?.itemId ?? null, matchedInvoiceItemId: matched?.itemId ?? null,
+        today, supplier, duplicateOfItemId: dup?.itemId ?? null, matchedInvoiceItemId: matched?.itemId ?? null, supplierMatchedByName: !!byName,
       });
       if (!isReceipt && !dup && taxId && key) registry.push({ itemId: `mock-${row.file}-${i}`, taxId, key });
 

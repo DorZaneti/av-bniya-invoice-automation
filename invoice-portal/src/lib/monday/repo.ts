@@ -14,6 +14,8 @@ export interface NewLineItem { name: string; columnValues: Record<string, unknow
 export interface IntakeRepo {
   listProjects(): Promise<ProjectRow[]>;
   findSupplierByTaxId(taxId: string): Promise<SupplierRow | null>;
+  /** Fallback when the document has no ח.פ.: exact match after normalising (בע"מ, quotes, dashes, spaces). */
+  findSupplierByName(name: string): Promise<SupplierRow | null>;
   createSupplier(name: string, taxId: string): Promise<SupplierRow>;
   findInvoiceBy(column: "dedupe_key" | "source_ref", value: string): Promise<InvoiceRef | null>;
   createInvoice(name: string, columnValues: Record<string, unknown>): Promise<string>;
@@ -27,6 +29,15 @@ type ItemsPage = { boards: { items_page: { items: { id: string; name: string; co
 
 const col = (item: { column_values: { id: string; text: string | null }[] }, id: string) =>
   item.column_values.find((c) => c.id === id)?.text?.trim() || null;
+
+/** "ברזל הצפון בע\"מ" / "ברזל-הצפון" / "ברזל הצפון בעמ" → "ברזלהצפון" */
+export function normalizeSupplierName(name: string): string {
+  return name
+    .replace(/בע["״']?מ/g, "")
+    .replace(/(ltd|inc|בעמ)\.?/gi, "")
+    .replace(/["'״׳\-–—.,()\s]/g, "")
+    .toLowerCase();
+}
 
 export function createMondayRepo(client: MondayClient): IntakeRepo {
   async function findOne(board: string, columnId: string, value: string, cols: string[]) {
@@ -49,6 +60,16 @@ export function createMondayRepo(client: MondayClient): IntakeRepo {
       return (data.boards[0]?.items_page.items ?? [])
         .map((i) => ({ itemId: i.id, name: i.name, code: col(i, PROJECT_COLS.code) ?? "", site: col(i, PROJECT_COLS.site) ?? undefined }))
         .filter((p) => p.code);
+    },
+
+    async findSupplierByName(name) {
+      const data = await client.query<ItemsPage>(
+        `query($board: [ID!], $cols: [String!]) { boards(ids: $board) { items_page(limit: 500) { items { id name column_values(ids: $cols) { id text } } } } }`,
+        { board: [BOARDS.suppliers], cols: [SUPPLIER_COLS.taxId, SUPPLIER_COLS.terms] },
+      );
+      const want = normalizeSupplierName(name);
+      const hit = data.boards[0]?.items_page.items.find((i) => want && normalizeSupplierName(i.name) === want);
+      return hit ? { itemId: hit.id, name: hit.name, taxId: col(hit, SUPPLIER_COLS.taxId) ?? "", paymentTerms: col(hit, SUPPLIER_COLS.terms) } : null;
     },
 
     async findSupplierByTaxId(taxId) {

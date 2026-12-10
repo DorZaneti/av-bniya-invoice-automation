@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { processAttachment, type IntakeRequest } from "../src/lib/intake/process";
 import type { IntakeRepo, InvoiceRef, NewLineItem, SupplierRow } from "../src/lib/monday/repo";
+import { normalizeSupplierName } from "../src/lib/monday/repo";
 import type { ExtractedDocument, Field } from "../src/lib/agent/schema";
 import { parseIsoDate } from "../src/lib/validation/dates";
 import { INVOICE_COLS } from "../src/lib/monday/ids";
@@ -41,6 +42,7 @@ class FakeRepo implements IntakeRepo {
   }
   async listProjects() { return [{ itemId: "22", code: "P-102", name: "פארק העסקים יקנעם" }]; }
   async findSupplierByTaxId(t: string) { return this.suppliers.find((s) => s.taxId === t) ?? null; }
+  async findSupplierByName(n: string) { return this.suppliers.find((s) => normalizeSupplierName(s.name) === normalizeSupplierName(n)) ?? null; }
   async createSupplier(name: string, taxId: string) { const s = { itemId: String(100 + this.suppliers.length), name, taxId, paymentTerms: null }; this.suppliers.push(s); return s; }
   async findInvoiceBy(column: string, value: string): Promise<InvoiceRef | null> {
     const i = this.invoices.find((x) => x.cv[column] === value);
@@ -168,6 +170,18 @@ describe("processAttachment", () => {
     expect(r.documents[0]).toMatchObject({ action: "created", fileUploaded: true });
     expect(r.documents[0].warnings.join()).toContain("שורות הפירוט לא נשמרו");
     expect(repo.updates.at(-1)!.body).toContain("החשבונית עצמה והקובץ נשמרו");
+  });
+
+  it("no ח.פ. on the document: links the supplier by name, still blocks, and still catches duplicates", async () => {
+    const repo = new FakeRepo();
+    await processAttachment(req(), deps(repo, [doc()]));
+    const noId = doc({ supplier_tax_id: f<string>(null), supplier_name: f('ברזל-הצפון בע"מ'), invoice_number: f("7790") });
+    const r = await processAttachment(req({ messageId: "m5@mail" }), deps(repo, [noId]));
+    expect(r.documents[0]).toMatchObject({ statusCode: "manual_review", supplier: { itemId: repo.suppliers[0].itemId, created: false } });
+    expect(r.documents[0].blocking.join()).toContain("שויך לפי שם");
+    const dupNoId = doc({ supplier_tax_id: f<string>(null), supplier_name: f('ברזל הצפון בע"מ') }); // same number as the first (7781)
+    const r2 = await processAttachment(req({ messageId: "m6@mail" }), deps(repo, [dupNoId]));
+    expect(r2.documents[0].statusCode).toBe("duplicate");
   });
 
   it("unmatched tax receipt → new item in manual review", async () => {
