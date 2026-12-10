@@ -1,9 +1,9 @@
 /** monday board & column IDs (mirror of /config/monday_ids.json). */
 export const BOARDS = {
-  suppliers: process.env.MONDAY_SUPPLIERS_BOARD ?? "5109459886",
-  projects: process.env.MONDAY_PROJECTS_BOARD ?? "5109459888",
-  invoices: process.env.MONDAY_INVOICES_BOARD ?? "5109459890",
-  log: process.env.MONDAY_LOG_BOARD ?? "5109459891",
+  suppliers: process.env.MONDAY_SUPPLIERS_BOARD ?? "5109813018",
+  projects: process.env.MONDAY_PROJECTS_BOARD ?? "5109813019",
+  invoices: process.env.MONDAY_INVOICES_BOARD ?? "5109813020",
+  log: process.env.MONDAY_LOG_BOARD ?? "5109813021",
 } as const;
 
 export const INVOICES_GROUP = "topics";
@@ -12,17 +12,17 @@ export const SUPPLIER_COLS = {
   taxId: "tax_id",
   email: "supplier_email",
   contact: "contact_name",
-  terms: "color_mm9sqjyc",
-  status: "color_mm9sq698",
+  terms: "payment_terms",
+  status: "supplier_status",
 } as const;
 
 export const PROJECT_COLS = { code: "project_code", manager: "project_manager", site: "site_address" } as const;
 
 export const INVOICE_COLS = {
-  status: "color_mm9snegz",
-  docType: "color_mm9sj9ad",
-  pmApproval: "color_mm9sbzg9",
-  mgmtApproval: "color_mm9ser4",
+  status: "inv_status",
+  docType: "doc_type",
+  pmApproval: "pm_approval",
+  mgmtApproval: "mgmt_approval",
   supplier: "supplier",
   project: "project",
   invoiceFile: "invoice_file",

@@ -9,9 +9,9 @@ const LOG_COLS = {
   details: "details",
   related: "related_item",
   sender: "sender_email",
-  level: "color_mm9sedsb",
-  type: "color_mm9syd95",
-  handling: "color_mm9sajj7",
+  level: "log_level",
+  type: "event_type",
+  handling: "handling",
 } as const;
 
 const C = INVOICE_COLS;

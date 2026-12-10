@@ -6,7 +6,7 @@ export const WORKFLOW = {
     (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000"),
   managementEmail: () => process.env.MANAGEMENT_EMAIL ?? "dorzaneti+ceo@gmail.com",
   /** monday user id recorded in "אושר ע"י הנהלה". */
-  managementUserId: () => Number(process.env.MANAGEMENT_USER_ID ?? 122849602),
+  managementUserId: () => Number(process.env.MANAGEMENT_USER_ID ?? 123685919),
   /** Accounts-payable inbox: gets rejections and "approved for payment" notices. */
   accountsEmail: () => process.env.ACCOUNTS_EMAIL ?? "avbniyainvoices@gmail.com",
   makeWebhookUrl: () => process.env.MAKE_EVENTS_WEBHOOK_URL ?? "",

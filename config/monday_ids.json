@@ -1,57 +1,58 @@
 {
-  "workspace_id": 8473406,
+  "workspace_id": 8520025,
   "users": {
-    "dor": 122849602
+    "avbniya_admin": 123685919
   },
   "boards": {
     "suppliers": {
-      "id": 5109459886,
+      "id": 5109813018,
       "columns": {
         "name": "name",
         "tax_id": "tax_id",
         "email": "supplier_email",
         "contact_name": "contact_name",
         "phone": "contact_phone",
-        "payment_terms": "color_mm9sqjyc",
-        "supplier_status": "color_mm9sq698"
+        "payment_terms": "payment_terms",
+        "supplier_status": "supplier_status"
       },
       "items": {
-        "בטון השרון": 3415242119,
-        "ברזל הצפון": 3415211490,
-        "מנופי הגליל": 3415223336,
-        "אור-תק": 3415212715,
-        "זרם אינסטלציה": 3415221514
+        "בטון השרון": 3425944544,
+        "ברזל הצפון": 3425944545,
+        "מנופי הגליל": 3425944546,
+        "אור-תק": 3425944547,
+        "זרם אינסטלציה": 3425944548
       }
     },
     "projects": {
-      "id": 5109459888,
+      "id": 5109813019,
       "columns": {
         "name": "name",
         "code": "project_code",
         "manager": "project_manager",
-        "address": "site_address"
+        "address": "site_address",
+        "pm_email": "pm_email"
       },
       "items": {
-        "P-101": 3415183154,
-        "P-102": 3415233489,
-        "P-103": 3415165607
+        "P-101": 3425912327,
+        "P-102": 3425912328,
+        "P-103": 3425912329
       }
     },
     "invoices": {
-      "id": 5109459890,
+      "id": 5109813020,
       "group": "topics",
       "columns": {
         "name": "name",
-        "status": "color_mm9snegz",
-        "doc_type": "color_mm9sj9ad",
-        "pm_approval": "color_mm9sbzg9",
-        "mgmt_approval": "color_mm9ser4",
+        "status": "inv_status",
+        "doc_type": "doc_type",
+        "pm_approval": "pm_approval",
+        "mgmt_approval": "mgmt_approval",
         "supplier": "supplier",
         "project": "project",
         "pm_mirror": "pm_mirror",
         "terms_mirror": "terms_mirror",
         "supplier_email_mirror": "supplier_email_mirror",
-        "line_items": "subtasks_mm9swnpt",
+        "line_items": "subtasks_mm9x8evm",
         "invoice_file": "invoice_file",
         "invoice_number": "invoice_number",
         "invoice_date": "invoice_date",
@@ -86,7 +87,9 @@
         "received_at": "received_at",
         "duplicate_of": "duplicate_of",
         "dedupe_key": "dedupe_key",
-        "source_ref": "source_ref"
+        "source_ref": "source_ref",
+        "pay_bucket": "pay_bucket",
+        "stuck_flag": "stuck_flag"
       },
       "status_labels": [
         "התקבלה – בעיבוד",
@@ -102,7 +105,7 @@
       ]
     },
     "line_items": {
-      "id": 5109460073,
+      "id": 5109813136,
       "columns": {
         "description": "name",
         "qty": "qty",
@@ -112,7 +115,7 @@
       }
     },
     "log": {
-      "id": 5109459891,
+      "id": 5109813021,
       "columns": {
         "event": "name",
         "time": "log_time",
@@ -120,10 +123,11 @@
         "details": "details",
         "related_item": "related_item",
         "sender": "sender_email",
-        "level": "color_mm9sedsb",
-        "event_type": "color_mm9syd95",
-        "handling": "color_mm9sajj7"
+        "level": "log_level",
+        "event_type": "event_type",
+        "handling": "handling"
       }
     }
-  }
+  },
+  "note": "Rebuilt 2026-12-10 in a new monday account (the previous Pro trial ended and the account became read-only)."
 }

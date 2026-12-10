@@ -33,7 +33,7 @@ class FakeStore implements WorkflowStore {
   async update(id: string, cv: Record<string, unknown>) {
     this.writes.push({ id, cv });
     const d = this.items.get(id)!;
-    const label = (cv.color_mm9snegz as { label?: string } | undefined)?.label;
+    const label = (cv.inv_status as { label?: string } | undefined)?.label;
     if (label) Object.assign(d, { statusLabel: label, statusCode: statusCodeOfLabel(label) });
     for (const kind of ["approval", "upload"] as const) {
       const v = cv[`${kind}_token_hash`];
@@ -96,7 +96,7 @@ describe("approval flow", () => {
     expect(store.items.get("1")!.statusCode).toBe("pending_mgmt");
     expect(notifier.sent[1]).toMatchObject({ type: "approval_request", to: "dorzaneti+ceo@gmail.com" });
     expect(await store.findByTokenHash("approval", hashToken(pmToken))).toBeNull();
-    const w = store.writes.find((x) => x.cv.color_mm9sbzg9)!.cv;
+    const w = store.writes.find((x) => x.cv.pm_approval)!.cv;
     expect(w.pm_approved_by).toEqual({ personsAndTeams: [{ id: 7, kind: "person" }] });
     expect(w.pm_decision_at).toEqual({ date: "2026-12-09", time: "08:00:00" });
     expect(store.updates[0]).toContain("אושר ע\"י מנהל הפרויקט");
