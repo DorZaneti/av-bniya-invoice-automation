@@ -128,9 +128,10 @@ export function validateDocument(doc: ExtractedDocument, ctx: ValidationContext)
   }
   // Foreign currency: amounts, VAT and the allocation rules are all ILS-based – a person must handle it.
   const currency = (doc.currency.value ?? "").trim().toUpperCase();
-  if (currency && !/^(ILS|NIS|₪|ש"ח|ש״ח|שח)$/.test(currency)) blocking.push(`החשבונית במטבע זר (${doc.currency.value}) – נדרש טיפול ידני`);
+  const foreign = !!currency && !/^(ILS|NIS|₪|ש"ח|ש״ח|שח)$/.test(currency);
+  if (foreign) blocking.push(`החשבונית במטבע זר (${doc.currency.value}) – נדרש טיפול ידני`);
   // No VAT on a transaction invoice / receipt = typically an exempt dealer (עוסק פטור), who may not charge VAT.
-  const exemptDealer = vat === 0 && (doc.doc_type === "transaction_invoice" || doc.doc_type === "receipt");
+  const exemptDealer = !foreign && vat === 0 && (doc.doc_type === "transaction_invoice" || doc.doc_type === "receipt");
   if (exemptDealer) warnings.push('ללא מע"מ – כנראה עוסק פטור; לוודא את סטטוס הספק');
   if (before !== null && vat !== null && !exemptDealer && !near(before * VAT_RATE, vat)) {
     blocking.push(`המע"מ (${fmt(vat)}) אינו ${VAT_RATE * 100}% מהסכום לפני מע"מ (צפוי ${fmt(before * VAT_RATE)})`);
@@ -158,7 +159,7 @@ export function validateDocument(doc: ExtractedDocument, ctx: ValidationContext)
   } else if (alloc && alloc.length !== 9) {
     warnings.push(`מספר הקצאה באורך חריג (${alloc})`);
   }
-  if (doc.doc_type === "transaction_invoice") warnings.push("חשבונית עסקה – יש לקבל חשבונית מס קבלה לאחר התשלום");
+  if (doc.doc_type === "transaction_invoice" && !foreign) warnings.push("חשבונית עסקה – יש לקבל חשבונית מס קבלה לאחר התשלום");
 
   // ---------- 6. Dates ----------
   if (invoiceDate) {
@@ -186,7 +187,8 @@ export function validateDocument(doc: ExtractedDocument, ctx: ValidationContext)
   let dueDate: string | null = null;
   // no due date for documents we will never pay as-is (quote, credit note, someone else's invoice) –
   // otherwise they would inflate the "to pay" figures on the management dashboard
-  const payable = doc.doc_type !== "other" && doc.doc_type !== "unreadable" && !(customerId && customerId !== COMPANY.taxId);
+  // (a foreign-currency amount would also corrupt the ₪ totals on the dashboard)
+  const payable = doc.doc_type !== "other" && doc.doc_type !== "unreadable" && !(customerId && customerId !== COMPANY.taxId) && !foreign;
   if (route === "invoice" && invoiceDate && paymentTermsUsed && payable) {
     const d = computeDueDate(invoiceDate, paymentTermsUsed);
     if (d) dueDate = toIso(d);

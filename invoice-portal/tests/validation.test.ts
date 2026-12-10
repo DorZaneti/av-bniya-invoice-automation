@@ -160,6 +160,10 @@ describe("edge cases from sample set 3", () => {
     expect(r.status).toBe("manual_review");
     expect(r.blocking.join()).toContain("מטבע זר");
     expect(validateDocument(doc({ currency: f("ILS") }), ctx).status).toBe("pending_pm");
+    // no ₪ due date (dashboard sums are in ₪), and no misleading "exempt dealer" note for a zero-VAT export invoice
+    const usd = validateDocument(doc({ currency: f("USD"), doc_type: "transaction_invoice", vat_amount: f(0), total_amount: f(14520) }), ctx);
+    expect(usd.dueDate).toBeNull();
+    expect(usd.warnings.join()).not.toContain("עוסק פטור");
   });
   it("accepts an exempt dealer's transaction invoice with no VAT, with a warning", () => {
     const r = validateDocument(doc({ doc_type: "transaction_invoice", doc_type_evidence: "חשבון עסקה", vat_amount: f(0), total_amount: f(14520), allocation_number: f<string>(null) }), ctx);
