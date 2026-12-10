@@ -123,9 +123,9 @@
         "details": "details",
         "related_item": "related_item",
         "sender": "sender_email",
-        "level": "log_level",
-        "event_type": "event_type",
-        "handling": "handling"
+        "level": "status_level",
+        "event_type": "status_event",
+        "handling": "status_handling"
       }
     }
   },
