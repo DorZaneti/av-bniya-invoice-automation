@@ -1,6 +1,6 @@
 # אב בנייה – invoice-portal
 
-קוד הפרויקט: סוכן החילוץ, הוולידציות, ‏`/api/intake` ש-Make קורא לו, ובהמשך דף הספק ודפי האישור.
+קוד הפרויקט: סוכן החילוץ, הוולידציות, ‏`/api/intake` ש-Make קורא לו, דפי האישור, דף ההעלאה לספק, ה-webhook של monday והתזכורות היומיות.
 
 ## מבנה
 ```
@@ -8,7 +8,8 @@ src/lib/config.ts                 קבועים עסקיים: ח.פ. החברה, 
 src/lib/agent/systemPrompt.ts     הפרומפט של הסוכן
 src/lib/agent/schema.ts           סכמת הפלט (structured outputs) וטיפוסים
 src/lib/agent/normalize.ts        המרת הפלט הגולמי (מחרוזות) לטיפוסים: מספרים ו-null
-src/lib/agent/extract.ts          הקריאה ל-Claude (claude-sonnet-5-5, output_config.format = JSON schema)
+src/lib/agent/extract.ts          הקריאה ל-Claude (output_config.format = JSON schema, prompt caching)
+src/lib/agent/cascade.ts          מדרג המודלים: Haiku קורא, Sonnet בעת ספק, בדיקה מדגמית ועלות
 src/lib/validation/validate.ts    כללים והחלטת סטטוס: "ה-AI קורא, הקוד מחליט"
 src/lib/validation/taxId.ts       ספרת ביקורת ח.פ./ת.ז.
 src/lib/validation/dates.ts       שוטף+N, ימי עבודה (א'–ה')
@@ -22,26 +23,26 @@ src/app/upload/[token]            דף העלאת חשבונית מס קבלה �
 src/app/api/monday/webhook        monday → "שולם": שולח לספק אישור תשלום וקישור העלאה
 src/app/api/cron/reminders        Vercel Cron (א'–ה' 08:00): תזכורות אחרי 3 ימי עבודה / 7 ימים
 src/app/api/approvals/request     שליחה חוזרת של קישור אישור (x-intake-secret)
-tests/                            45 בדיקות יחידה (ולידציה, נרמול, סכמה, תהליך הקליטה)
+tests/                            101 בדיקות יחידה (ולידציה, מדרג, קליטה, תהליך העבודה, דשבורד, חותמת)
 scripts/eval.ts                   הערכת הסוכן על חשבוניות הדמו
 eval/expected.json                התשובות הנכונות (ground truth)
 eval/context.json                 צילום מצב של monday (ספקים ופרויקטים) עבור ההערכה
 ```
 
-## הרצה (Windows / PyCharm Terminal)
+## הרצה
 ```bash
 cd invoice-portal
 npm install
-copy .env.example .env        # ולהדביק את ANTHROPIC_API_KEY
+cp .env.example .env          # ולהדביק את ANTHROPIC_API_KEY
 npm test                      # בדיקות יחידה
 npm run eval:mock             # בודק רק את הוולידציה, בלי לקרוא ל-Claude
-npm run eval                  # הערכה אמיתית מול Claude על כל 11 הקבצים
+npm run eval                  # הערכה אמיתית מול Claude (ברירת מחדל: מדרג; --mode strong ל-Sonnet בלבד)
 npm run eval -- --only 05,07  # רק חלק מהקבצים
 ```
 התוצאות נשמרות בתיקייה `eval/results/`, כולל הפלט הגולמי של Claude לכל קובץ.
 
 ## מה ההערכה בודקת
-- **דיוק שדות**: 11 שדות לכל מסמך (סוג מסמך, ח.פ., מספר, תאריך, 3 סכומים, מספר הקצאה, פרויקט, חשבונית מקורית, מספר שורות).
+- **דיוק שדות**: עד 11 שדות לכל מסמך (סוג מסמך, ח.פ., מספר, תאריך, 3 סכומים, מספר הקצאה, פרויקט, חשבונית מקורית, מספר שורות).
 - **דיוק סטטוס**: האם הסטטוס הסופי זהה לתוצאה הצפויה ב-`docs/TEST_PLAN.md`.
 - כפילויות והתאמה של חשבונית מס קבלה נבדקות מול "לוח" בזיכרון, לפי סדר הקבצים.
 
@@ -55,6 +56,7 @@ npm run eval -- --only 05,07  # רק חלק מהקבצים
    - `MAKE_EVENTS_WEBHOOK_URL`: כתובת ה-webhook של תרחיש 2 ב-Make (שולח המיילים)
    - `MONDAY_WEBHOOK_SECRET`: מחרוזת אקראית. נכנסת ל-URL של ה-webhook ב-monday (`?key=`)
    - `CRON_SECRET`: מחרוזת אקראית. Vercel שולח אותה אוטומטית לתזכורות היומיות
+   - אופציונלי: `AI_MODE` (cascade / strong), `AI_SAMPLE_RATE` (0.1), `AI_HIGH_AMOUNT_ILS` (50000)
    - אופציונלי: `MANAGEMENT_EMAIL` (ברירת מחדל `dorzaneti+ceo@gmail.com`), `ACCOUNTS_EMAIL` (ברירת מחדל `avbniyainvoices@gmail.com`)
 4. Deploy, ואז פותחים `https://<project>.vercel.app/api/health`. צריך לחזור `"ok": true`.
 
