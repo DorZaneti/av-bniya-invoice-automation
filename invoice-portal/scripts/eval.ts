@@ -38,7 +38,7 @@ interface ExpectedDoc {
   currency?: string;
   uncertain_fields?: string[];
 }
-interface ExpectedRow { file: string; email: string; documents: ExpectedDoc[]; expected_status: string }
+interface ExpectedRow { file: string; email: string; documents: ExpectedDoc[]; expected_status: string; _why?: string }
 
 const expected: ExpectedRow[] = JSON.parse(fs.readFileSync(path.join(ROOT, "eval/expected.json"), "utf8"));
 const ctxData = JSON.parse(fs.readFileSync(path.join(ROOT, "eval/context.json"), "utf8"));

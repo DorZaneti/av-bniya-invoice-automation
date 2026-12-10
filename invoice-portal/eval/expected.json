@@ -1356,10 +1356,14 @@
       "unit_price": 1650,
       "line_total": 1650
      }
+    ],
+    "uncertain_fields": [
+     "allocation_number"
     ]
    }
   ],
-  "expected_status": "pending_pm"
+  "expected_status": "manual_review",
+  "_why": "slightly blurry photo: all values read correctly, but the model is not sure of the 9-digit allocation number – correct to stop (a wrong number loses the VAT deduction)"
  },
  {
   "file": "34_beton-hasharon_10560_no-date.pdf",
