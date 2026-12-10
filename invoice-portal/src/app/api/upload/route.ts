@@ -2,6 +2,7 @@ import { NextResponse, after } from "next/server";
 import { submitReceipt, WorkflowError } from "@/lib/workflow/actions";
 import { syncDashboardItem } from "@/lib/workflow/dashboard";
 import { invoiceByToken, workflowDeps } from "@/lib/workflow/server";
+import { CLAUDE_MODEL_FAST } from "@/lib/config";
 import { extractInvoices, mediaTypeFromFileName } from "@/lib/agent/extract";
 import { invoiceNumberKey } from "@/lib/validation/validate";
 import { money } from "@/lib/workflow/emails";
@@ -46,7 +47,8 @@ export async function POST(req: Request) {
 
 async function verifyReceipt(inv: InvoiceDetails, base64: string, mediaType: NonNullable<ReturnType<typeof mediaTypeFromFileName>>, fileName: string) {
   const deps = workflowDeps();
-  const { result } = await extractInvoices({ fileBase64: base64, mediaType, email: { fileName, subject: "חשבונית מס קבלה (העלאת ספק)" }, projects: [] });
+  // a sanity check of an uploaded receipt – the fast model is enough
+  const { result } = await extractInvoices({ fileBase64: base64, mediaType, email: { fileName, subject: "חשבונית מס קבלה (העלאת ספק)" }, projects: [] }, CLAUDE_MODEL_FAST);
   const doc = result.documents[0];
   const issues: string[] = [];
   if (!doc) issues.push("לא זוהה מסמך בקובץ");

@@ -11,6 +11,7 @@ import "dotenv/config";
 import fs from "node:fs";
 import path from "node:path";
 import { extractInvoices, mediaTypeFromFileName } from "../src/lib/agent/extract";
+import { describeMeta, extractWithCascade } from "../src/lib/agent/cascade";
 import type { ExtractedDocument, RawDocument, RawField } from "../src/lib/agent/schema";
 import { normalizeDocument } from "../src/lib/agent/normalize";
 import { invoiceNumberKey, reviewNotes, validateDocument } from "../src/lib/validation/validate";
@@ -22,6 +23,9 @@ const ROOT = path.resolve(__dirname, "..");
 const SAMPLES = process.env.SAMPLES_DIR ?? path.resolve(ROOT, "..", "sample-invoices");
 const args = process.argv.slice(2);
 const MOCK = args.includes("--mock");
+// --mode strong | fast | cascade (default: cascade, like production);  --sample 0..1 (default 0: deterministic)
+const MODE = (args.includes("--mode") ? args[args.indexOf("--mode") + 1] : "cascade") as "strong" | "fast" | "cascade";
+const SAMPLE = args.includes("--sample") ? Number(args[args.indexOf("--sample") + 1]) : 0;
 const only = args.includes("--only") ? args[args.indexOf("--only") + 1].split(",") : null;
 
 interface ExpectedDoc {
@@ -118,6 +122,8 @@ async function main() {
   const rows = expected.filter((r) => !only || only.some((o) => r.file.startsWith(o)));
   const out: unknown[] = [];
   let fieldOk = 0, fieldAll = 0, statusOk = 0, tokensIn = 0, tokensOut = 0;
+  let cost = 0, escalated = 0, files = 0, fastOkFields = 0, fastAllFields = 0, fastDocs = 0;
+  let cacheRead = 0;
   const table: string[] = [];
 
   for (const [n, row] of rows.entries()) {
@@ -133,13 +139,17 @@ async function main() {
         const file = path.join(SAMPLES, row.file);
         const mediaType = mediaTypeFromFileName(row.file);
         if (!mediaType) throw new Error("unsupported file type");
-        const res = await extractInvoices({
-          fileBase64: fs.readFileSync(file).toString("base64"), mediaType,
-          email: { ...email, fileName: row.file }, projects: ctxData.projects,
-        });
+        const res = await extractWithCascade(
+          { fileBase64: fs.readFileSync(file).toString("base64"), mediaType, email: { ...email, fileName: row.file }, projects: ctxData.projects },
+          (input, model) => extractInvoices(input, model),
+          { mode: MODE, sampleRate: SAMPLE, today },
+        );
         docs = res.result.documents;
         tokensIn += res.usage.input_tokens; tokensOut += res.usage.output_tokens;
-        meta = { model: res.model, latencyMs: res.latencyMs, usage: res.usage };
+        cacheRead += res.usage.cache_read_input_tokens ?? 0;
+        cost += res.meta.costUsd; files++;
+        if (res.meta.escalated) escalated++;
+        meta = { ...res.meta, latencyMs: res.meta.calls.reduce((a, c) => a + c.latencyMs, 0), modelLabel: describeMeta(res.meta) };
       }
       process.stderr.write(`done (${((Date.now() - t0) / 1000).toFixed(1)}s)\n`);
     } catch (err) {
@@ -177,11 +187,15 @@ async function main() {
       if (!isReceipt && !dup && taxId && key) registry.push({ itemId: `mock-${row.file}-${i}`, taxId, key });
 
       const sOk = decision.status === row.expected_status;
+      // precision of the readings the cascade accepted from the fast model without escalation
+      if (!MOCK && (meta as { modelUsed?: string }).modelUsed?.includes("haiku")) {
+        fastDocs++; fastAllFields += checks.length; fastOkFields += checks.filter((c) => c.ok).length;
+      }
       if (sOk) statusOk++;
       const bad = checks.filter((c) => !c.ok).map((c) => `${c.field}: got ${JSON.stringify(c.got)} want ${JSON.stringify(c.want)}`);
       table.push(
         `| ${row.file} | ${sOk ? "✅" : "❌"} ${decision.status}${sOk ? "" : ` (want ${row.expected_status})`} | ` +
-          `${checks.filter((c) => c.ok).length}/${checks.length}${bad.length ? " – " + bad.join("; ") : ""} | ${decision.dueDate ?? "–"} | ${decision.blocking.join(" · ") || "–"} |`,
+          `${checks.filter((c) => c.ok).length}/${checks.length}${bad.length ? " – " + bad.join("; ") : ""} | ${decision.dueDate ?? "–"} | ${shortModel(meta)} | ${decision.blocking.join(" · ") || "–"} |`,
       );
       out.push({ file: row.file, index: i, meta, extraction: doc, decision, notes: reviewNotes(decision), checks });
     });
@@ -189,10 +203,14 @@ async function main() {
 
   const docsTotal = rows.reduce((a, r) => a + r.documents.length, 0);
   console.log(`\n## Agent eval – ${MOCK ? "MOCK (validator only)" : "LIVE (Claude)"} – ${new Date().toISOString()}\n`);
-  console.log("| file | status | fields | due date | blocking reasons |\n|---|---|---|---|---|");
+  console.log("| file | status | fields | due date | model | blocking reasons |\n|---|---|---|---|---|---|");
   table.forEach((t) => console.log(t));
   console.log(`\nStatus accuracy: ${statusOk}/${docsTotal}   Field accuracy: ${fieldOk}/${fieldAll} (${((100 * fieldOk) / Math.max(fieldAll, 1)).toFixed(1)}%)`);
-  if (!MOCK) console.log(`Tokens: in ${tokensIn.toLocaleString()} / out ${tokensOut.toLocaleString()}`);
+  if (!MOCK) {
+    console.log(`Tokens: in ${tokensIn.toLocaleString()} (cache reads ${cacheRead.toLocaleString()}) / out ${tokensOut.toLocaleString()}`);
+    console.log(`Mode: ${MODE}   Escalated to strong model: ${escalated}/${files} files   Cost: $${cost.toFixed(4)} ($${(cost / Math.max(files, 1)).toFixed(4)} per file)`);
+    if (MODE === "cascade") console.log(`Accepted from fast model: ${fastDocs} docs, field accuracy ${fastOkFields}/${fastAllFields}`);
+  }
 
   const dir = path.join(ROOT, "eval/results");
   fs.mkdirSync(dir, { recursive: true });
@@ -200,6 +218,13 @@ async function main() {
   fs.writeFileSync(file, JSON.stringify({ mock: MOCK, statusOk, docsTotal, fieldOk, fieldAll, results: out }, null, 2));
   console.log(`Saved ${path.relative(ROOT, file)}`);
   process.exitCode = statusOk === docsTotal ? 0 : 1;
+}
+
+function shortModel(meta: Record<string, unknown>): string {
+  const m = meta as { modelUsed?: string; escalated?: boolean; spotCheck?: { done: boolean } };
+  if (!m.modelUsed) return "–";
+  const n = m.modelUsed.includes("haiku") ? "Haiku" : "Sonnet";
+  return m.escalated ? "Haiku→Sonnet" : m.spotCheck?.done ? `${n} (spot)` : n;
 }
 
 main().catch((e) => {

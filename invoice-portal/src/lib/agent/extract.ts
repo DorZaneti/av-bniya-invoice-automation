@@ -15,7 +15,7 @@ export interface ExtractInput {
 
 export interface ExtractOutput {
   result: ExtractionResult;
-  usage: { input_tokens: number; output_tokens: number };
+  usage: { input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null };
   model: string;
   latencyMs: number;
 }
@@ -27,29 +27,30 @@ export class ExtractionError extends Error {
 }
 
 /** Builds the exact Messages API request body. Shared with the Make export script. */
-export function buildRequest(input: ExtractInput): Anthropic.MessageCreateParamsNonStreaming {
+export function buildRequest(input: ExtractInput, model: string = CLAUDE_MODEL): Anthropic.MessageCreateParamsNonStreaming {
   const fileBlock =
     input.mediaType === "application/pdf"
       ? ({ type: "document", source: { type: "base64", media_type: "application/pdf", data: input.fileBase64 } } as const)
       : ({ type: "image", source: { type: "base64", media_type: input.mediaType, data: input.fileBase64 } } as const);
 
   return {
-    model: CLAUDE_MODEL,
+    model,
     // Room for adaptive thinking + JSON for several invoices in one file.
     max_tokens: 16000,
-    system: SYSTEM_PROMPT,
+    // The instructions are identical in every call (~half of the input) → prompt cache.
+    system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
     // Structured outputs: the API guarantees the text reply is JSON matching the schema.
     output_config: { format: { type: "json_schema", schema: INVOICE_OUTPUT_SCHEMA } },
     messages: [{ role: "user", content: [fileBlock, { type: "text", text: buildUserText(input.email, input.projects) }] }],
   };
 }
 
-export async function extractInvoices(input: ExtractInput, client = new Anthropic()): Promise<ExtractOutput> {
+export async function extractInvoices(input: ExtractInput, model: string = CLAUDE_MODEL, client = new Anthropic()): Promise<ExtractOutput> {
   const started = Date.now();
   let msg: Anthropic.Message;
   try {
     // SDK retries 408/409/429/5xx (incl. 529 overloaded) with backoff.
-    msg = await client.messages.create(buildRequest(input), {
+    msg = await client.messages.create(buildRequest(input, model), {
       maxRetries: 3,
       timeout: 300_000,
     });
@@ -80,7 +81,12 @@ export async function extractInvoices(input: ExtractInput, client = new Anthropi
 
   return {
     result,
-    usage: { input_tokens: msg.usage.input_tokens, output_tokens: msg.usage.output_tokens },
+    usage: {
+      input_tokens: msg.usage.input_tokens,
+      output_tokens: msg.usage.output_tokens,
+      cache_creation_input_tokens: msg.usage.cache_creation_input_tokens,
+      cache_read_input_tokens: msg.usage.cache_read_input_tokens,
+    },
     model: msg.model,
     latencyMs: Date.now() - started,
   };

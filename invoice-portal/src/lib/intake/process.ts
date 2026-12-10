@@ -7,6 +7,7 @@
  */
 import type { ExtractedDocument, ExtractionResult } from "../agent/schema";
 import type { ExtractInput } from "../agent/extract";
+import { describeMeta, type CascadeMeta } from "../agent/cascade";
 import { STATUS_LABELS } from "../config";
 import { toIso, todayInIsrael } from "../validation/dates";
 import { invoiceNumberKey, reviewNotes, validateDocument, type Decision } from "../validation/validate";
@@ -56,7 +57,7 @@ export interface IntakeResponse {
 
 export interface IntakeDeps {
   repo: IntakeRepo;
-  extract: (input: ExtractInput) => Promise<{ result: ExtractionResult; usage?: { input_tokens: number; output_tokens: number } }>;
+  extract: (input: ExtractInput) => Promise<{ result: ExtractionResult; usage?: { input_tokens: number; output_tokens: number }; meta?: CascadeMeta }>;
   today?: Date;
   /** Called for every new invoice that lands in "pending PM approval" (sends the approval email). Never throws. */
   onPendingApproval?: (itemId: string) => Promise<void>;
@@ -149,7 +150,7 @@ export async function processAttachment(req: IntakeRequest, deps: IntakeDeps): P
   }
 
   const projects = await repo.listProjects();
-  const { result, usage } = await deps.extract({
+  const { result, usage, meta } = await deps.extract({
     fileBase64: req.fileBase64, mediaType: req.mediaType,
     email: { from: req.from, subject: req.subject, body: req.body, fileName: req.fileName },
     projects: projects.map(({ code, name, site }) => ({ code, name, site })),
@@ -226,7 +227,13 @@ export async function processAttachment(req: IntakeRequest, deps: IntakeDeps): P
 
     const project = projectRow(doc, projects);
     const name = itemName(doc, supplier?.name ?? null);
-    const itemId = await repo.createInvoice(name, invoiceColumns(req, doc, decision, i, supplier, project, duplicate?.itemId ?? null, today));
+    const cv = invoiceColumns(req, doc, decision, i, supplier, project, duplicate?.itemId ?? null, today);
+    if (meta) {
+      // which model read the file, why it was escalated, and what it cost (split across the file's documents)
+      cv[INVOICE_COLS.aiModel] = describeMeta(meta).slice(0, 2000);
+      cv[INVOICE_COLS.aiCost] = String(Math.round((meta.costUsd / docs.length) * 1e6) / 1e6);
+    }
+    const itemId = await repo.createInvoice(name, cv);
     // The file first: once the item exists, the original must never be lost.
     const file = await storeFile(repo, req, itemId, INVOICE_COLS.invoiceFile);
     // Line items are detail – a failure here is noted on the item, it does not fail the whole intake.

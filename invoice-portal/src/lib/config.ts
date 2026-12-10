@@ -14,7 +14,20 @@ export const MAX_INVOICE_AGE_DAYS = 180;
 /** Terms used when a supplier is new and has no payment terms yet. */
 export const DEFAULT_PAYMENT_TERMS = "שוטף+30";
 
+/** Strong model: escalations, spot checks, and everything when AI_MODE=strong. */
 export const CLAUDE_MODEL = process.env.CLAUDE_MODEL ?? "claude-sonnet-5-5";
+/** Fast, ~20x cheaper model that reads every invoice first (cascade). */
+export const CLAUDE_MODEL_FAST = process.env.CLAUDE_MODEL_FAST ?? "claude-haiku-5-5";
+
+const num = (v: string | undefined, d: number) => (v !== undefined && v !== "" && !Number.isNaN(Number(v)) ? Number(v) : d);
+export const AI = {
+  /** strong (default until the live eval passes) | cascade (Haiku first, Sonnet on doubt) | fast (Haiku only – eval use) */
+  mode: (["cascade", "strong", "fast"].includes(process.env.AI_MODE ?? "") ? process.env.AI_MODE : "strong") as "cascade" | "strong" | "fast",
+  /** Share of clean fast readings that the strong model re-reads anyway (spot check). */
+  sampleRate: num(process.env.AI_SAMPLE_RATE, 0.1),
+  /** Invoices from this total (₪) always go to the strong model; 0 = off. */
+  highAmountIls: num(process.env.AI_HIGH_AMOUNT_ILS, 50_000),
+};
 
 /** Internal status codes → the exact monday status labels. */
 export const STATUS_LABELS = {

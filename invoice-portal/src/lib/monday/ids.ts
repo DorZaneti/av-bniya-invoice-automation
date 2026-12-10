@@ -47,6 +47,8 @@ export const INVOICE_COLS = {
   dedupeKey: "dedupe_key",
   sourceRef: "source_ref",
   payBucket: "pay_bucket",
+  aiModel: "ai_model",
+  aiCost: "ai_cost",
   stuckFlag: "stuck_flag",
 } as const;
 

@@ -1,6 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { ExtractionError, extractInvoices, mediaTypeFromFileName } from "@/lib/agent/extract";
+import { extractWithCascade } from "@/lib/agent/cascade";
+import { todayInIsrael } from "@/lib/validation/dates";
 import { createMondayClient, MondayError } from "@/lib/monday/client";
 import { createMondayRepo } from "@/lib/monday/repo";
 import { processAttachment, type IntakeRequest } from "@/lib/intake/process";
@@ -81,7 +83,7 @@ export async function POST(req: Request) {
     const wf = workflowDeps();
     const result = await processAttachment(request, {
       repo,
-      extract: extractInvoices,
+      extract: (input) => extractWithCascade(input, extractInvoices, { today: todayInIsrael() }),
       onPendingApproval: async (itemId) => {
         await requestApproval(wf, itemId);
       },
