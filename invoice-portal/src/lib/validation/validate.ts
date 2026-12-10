@@ -157,7 +157,8 @@ export function validateDocument(doc: ExtractedDocument, ctx: ValidationContext)
   } else if (needsAllocation && doc.allocation_number.status === "uncertain") {
     blocking.push(`מספר הקצאה לא ודאי (${doc.allocation_number.evidence ?? alloc})`);
   } else if (alloc && alloc.length !== 9) {
-    warnings.push(`מספר הקצאה באורך חריג (${alloc})`);
+    // allocation numbers are 9 digits: any other length is a misprint or a misreading – no VAT offset with it
+    (needsAllocation ? blocking : warnings).push(`מספר הקצאה לא תקין – ${alloc.length} ספרות במקום 9 (${alloc})`);
   }
   if (doc.doc_type === "transaction_invoice" && !foreign) warnings.push("חשבונית עסקה – יש לקבל חשבונית מס קבלה לאחר התשלום");
 

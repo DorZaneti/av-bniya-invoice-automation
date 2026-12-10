@@ -37,6 +37,11 @@ describe("escalation rules", () => {
     expect(escalationReasons(res(doc(), doc({ invoice_number: f("7782") })), input, today).join()).toContain("2 מסמכים");
     expect(escalationReasons(res(), input, today).join()).toContain("לא זוהה מסמך");
   });
+  it("photos always go to the strong model; a wrong-length allocation number escalates", () => {
+    expect(escalationReasons(res(doc()), { ...input, mediaType: "image/jpeg" }, today).join()).toContain("צילום");
+    expect(escalationReasons(res(doc()), { ...input, mediaType: "application/pdf" }, today)).toEqual([]);
+    expect(escalationReasons(res(doc({ allocation_number: f("20461190") })), input, today).join()).toContain("9");
+  });
   it("high amounts always go to the strong model", () => {
     const big = doc({ amount_before_vat: f(50000), vat_amount: f(9000), total_amount: f(59000),
       line_items: [{ description: "x", unit: null, quantity: 1, unit_price: 50000, line_total: 50000 }] });

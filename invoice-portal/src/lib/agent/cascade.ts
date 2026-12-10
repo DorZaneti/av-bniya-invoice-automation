@@ -40,9 +40,12 @@ export function costUsd(model: string, u: ModelUsage): number {
 }
 
 /** Why the fast reading cannot be trusted as is (Hebrew, shown on the item). Empty = clean. */
-export function escalationReasons(result: ExtractionResult, input: Pick<ExtractInput, "projects">, today: Date): string[] {
+export function escalationReasons(result: ExtractionResult, input: Pick<ExtractInput, "projects"> & Partial<Pick<ExtractInput, "mediaType">>, today: Date): string[] {
   const reasons: string[] = [];
   const docs = result.documents;
+  // Photos and scans have no text layer and misread digits slip into fields no rule can check
+  // (eval: a rotated scan lost one digit of the allocation number) → always the strong model.
+  if (input.mediaType && input.mediaType !== "application/pdf") reasons.push("צילום / סריקה (לא PDF)");
   if (docs.length !== 1) reasons.push(docs.length ? `${docs.length} מסמכים בקובץ אחד` : "לא זוהה מסמך");
   for (const doc of docs) {
     const isReceipt = doc.doc_type === "tax_invoice_receipt" || doc.doc_type === "receipt";

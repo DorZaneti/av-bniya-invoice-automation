@@ -1004,10 +1004,23 @@
       "unit_price": null,
       "line_total": 18500
      }
+    ],
+    "check": [
+     "doc_type",
+     "supplier_tax_id",
+     "invoice_number",
+     "invoice_date",
+     "amount_before_vat",
+     "vat_amount",
+     "total_amount",
+     "allocation_number",
+     "project_code",
+     "is_copy"
     ]
    }
   ],
-  "expected_status": "pending_pm"
+  "expected_status": "pending_pm",
+  "_why": "a progress bill with no table: 0 lines or the description as 1 line are both acceptable"
  },
  {
   "file": "27_beton-hasharon_10540_many-lines.pdf",
