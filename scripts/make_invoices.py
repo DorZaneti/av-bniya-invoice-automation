@@ -229,6 +229,13 @@ INVOICES = [
     dict(file="44_ortek_2026-170_exactly-5000.pdf", sup="ortek", title="חשבונית מס", number="2026-170", date="05/12/2026",
          project="פרויקט P-101 מגדלי הים – נתניה", allocation=None,
          lines=[("עבודות חשמל בלובי", "קומפלט", 1, 5000)]),
+    # set 4: smoke tests for the model cascade (clean PDF → Haiku; high amount → Sonnet)
+    dict(file="49_barzel-hatzafon_7901_cascade-clean.pdf", sup="barzel", title="חשבונית מס", number="7901", date="08/12/2026",
+         project="פרויקט P-102 פארק העסקים יקנעם", allocation="204913870",
+         lines=[("ברזל זיון 12 מ\"מ", "טון", 1.2, 3900), ("הובלה", "יח'", 1, 450)]),
+    dict(file="50_beton-hasharon_10590_cascade-high-amount.pdf", sup="beton", title="חשבונית מס", number="10590", date="08/12/2026",
+         project="פרויקט P-101 מגדלי הים – נתניה", allocation="204914203",
+         lines=[("בטון ב-40 – יציקת רצפה קומה 9", "מ\"ק", 120, 455), ("משאבת בטון – יום", "יום", 2, 1850)]),
 ]
 
 
