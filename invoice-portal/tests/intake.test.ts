@@ -161,6 +161,15 @@ describe("processAttachment", () => {
     expect(repo.updates.at(-1)!.body).toContain("לפני שהחשבונית סומנה");
   });
 
+  it("a line-item failure keeps the invoice and its file, and is noted on the item", async () => {
+    const repo = new FakeRepo();
+    repo.createLineItems = async () => { throw new Error("complexity budget exhausted"); };
+    const r = await processAttachment(req(), deps(repo, [doc()]));
+    expect(r.documents[0]).toMatchObject({ action: "created", fileUploaded: true });
+    expect(r.documents[0].warnings.join()).toContain("שורות הפירוט לא נשמרו");
+    expect(repo.updates.at(-1)!.body).toContain("החשבונית עצמה והקובץ נשמרו");
+  });
+
   it("unmatched tax receipt → new item in manual review", async () => {
     const repo = new FakeRepo();
     const receipt = doc({ doc_type: "tax_invoice_receipt", invoice_number: f("9120"), referenced_invoice_number: f("9999"), invoice_date: f("2026-12-06") });

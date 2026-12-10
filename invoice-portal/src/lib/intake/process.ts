@@ -220,15 +220,23 @@ export async function processAttachment(req: IntakeRequest, deps: IntakeDeps): P
     const project = projectRow(doc, projects);
     const name = itemName(doc, supplier?.name ?? null);
     const itemId = await repo.createInvoice(name, invoiceColumns(req, doc, decision, i, supplier, project, duplicate?.itemId ?? null, today));
-    await repo.createLineItems(itemId, doc.line_items.map((l) => ({ name: l.description, columnValues: lineColumnValues(l) })));
+    // The file first: once the item exists, the original must never be lost.
     const file = await storeFile(repo, req, itemId, INVOICE_COLS.invoiceFile);
+    // Line items are detail – a failure here is noted on the item, it does not fail the whole intake.
+    const warnings = [...decision.warnings];
+    try {
+      await repo.createLineItems(itemId, doc.line_items.map((l) => ({ name: l.description, columnValues: lineColumnValues(l) })));
+    } catch (err) {
+      warnings.push(`שורות הפירוט לא נשמרו (${doc.line_items.length}) – ${(err as Error).message}`);
+      await repo.addUpdate(itemId, `⚠️ שמירת ${doc.line_items.length} שורות הפירוט נכשלה: ${(err as Error).message}\nהחשבונית עצמה והקובץ נשמרו.`).catch(() => {});
+    }
     if (decision.status === "pending_pm" && deps.onPendingApproval) {
       await deps.onPendingApproval(itemId).catch(() => {}); // email failures are logged by the workflow itself
     }
 
     out.push({
       index: i, action: "created", itemId, itemName: name, fileColumn: INVOICE_COLS.invoiceFile,
-      status: decision.statusLabel, statusCode: decision.status, blocking: decision.blocking, warnings: decision.warnings,
+      status: decision.statusLabel, statusCode: decision.status, blocking: decision.blocking, warnings,
       supplier: { itemId: supplier?.itemId ?? null, created: supplierCreated }, needsPmApproval: decision.status === "pending_pm",
       ...file,
     });

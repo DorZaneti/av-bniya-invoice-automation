@@ -84,15 +84,20 @@ export function createMondayRepo(client: MondayClient): IntakeRepo {
 
     async createLineItems(parentId, lines) {
       if (!lines.length) return 0;
-      // One request with aliases instead of N round-trips.
-      const defs = lines.map((_, i) => `$n${i}: String!, $c${i}: JSON!`).join(", ");
-      const body = lines.map((_, i) => `l${i}: create_subitem(parent_item_id: $parent, item_name: $n${i}, column_values: $c${i}) { id }`).join("\n");
-      const vars: Record<string, unknown> = { parent: parentId };
-      lines.forEach((l, i) => {
-        vars[`n${i}`] = l.name.slice(0, 255) || `שורה ${i + 1}`;
-        vars[`c${i}`] = JSON.stringify(l.columnValues);
-      });
-      await client.query(`mutation($parent: ID!, ${defs}) { ${body} }`, vars);
+      // Aliased mutations save round-trips, but monday rejects very large ones (complexity budget),
+      // so long invoices go in chunks.
+      const CHUNK = 5;
+      for (let start = 0; start < lines.length; start += CHUNK) {
+        const chunk = lines.slice(start, start + CHUNK);
+        const defs = chunk.map((_, i) => `$n${i}: String!, $c${i}: JSON!`).join(", ");
+        const body = chunk.map((_, i) => `l${i}: create_subitem(parent_item_id: $parent, item_name: $n${i}, column_values: $c${i}) { id }`).join("\n");
+        const vars: Record<string, unknown> = { parent: parentId };
+        chunk.forEach((l, i) => {
+          vars[`n${i}`] = l.name.slice(0, 255) || `שורה ${start + i + 1}`;
+          vars[`c${i}`] = JSON.stringify(l.columnValues);
+        });
+        await client.query(`mutation($parent: ID!, ${defs}) { ${body} }`, vars);
+      }
       return lines.length;
     },
 
