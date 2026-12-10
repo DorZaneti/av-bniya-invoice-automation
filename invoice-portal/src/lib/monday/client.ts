@@ -17,8 +17,10 @@ export function createMondayClient(token = process.env.MONDAY_API_TOKEN, fetchIm
   return {
     async query<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
       let lastErr: unknown;
-      for (let attempt = 0; attempt < 3; attempt++) {
-        if (attempt) await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
+      let waitMs = 0;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        if (attempt) await new Promise((r) => setTimeout(r, waitMs || 1000 * 2 ** attempt));
+        waitMs = 0;
         let res: Response;
         try {
           res = await fetchImpl("https://api.monday.com/v2", {
@@ -30,16 +32,22 @@ export function createMondayClient(token = process.env.MONDAY_API_TOKEN, fetchIm
           lastErr = err;
           continue; // network error → retry
         }
+        type GqlError = { message: string; extensions?: { code?: string; retry_in_seconds?: number } };
+        const json = (await res.json().catch(() => ({}))) as { data?: T; errors?: GqlError[]; error_message?: string };
+        // monday's per-minute complexity budget is shared by everything using the account (this app, Make…).
+        // It tells us how long to wait – honour it instead of a short fixed back-off.
+        const retryIn = Math.max(0, ...(json.errors ?? []).map((e) => e.extensions?.retry_in_seconds ?? 0));
         if (res.status === 429 || res.status >= 500) {
-          lastErr = new MondayError(`monday HTTP ${res.status}`, true);
+          lastErr = new MondayError(`monday HTTP ${res.status} (rate limit / unavailable)`, true);
+          waitMs = retryIn ? Math.min(retryIn + 1, 30) * 1000 : 0;
           continue;
         }
-        const json = (await res.json()) as { data?: T; errors?: { message: string; extensions?: { code?: string } }[]; error_message?: string };
         if (json.errors?.length || json.error_message) {
           const msg = json.errors?.map((e) => e.message).join("; ") ?? json.error_message ?? "unknown";
-          const rateLimited = json.errors?.some((e) => /COMPLEXITY|RATE_LIMIT/i.test(e.extensions?.code ?? ""));
+          const rateLimited = json.errors?.some((e) => /COMPLEXITY|RATE_LIMIT|BUDGET/i.test(e.extensions?.code ?? "") || /budget|rate limit/i.test(e.message));
           if (rateLimited) {
-            lastErr = new MondayError(`monday rate limit: ${msg}`, true, json.errors);
+            lastErr = new MondayError(`monday rate limit (429): ${msg}`, true, json.errors);
+            waitMs = Math.min((retryIn || 10) + 1, 30) * 1000;
             continue;
           }
           throw new MondayError(`monday API error: ${msg}`, false, json.errors);
