@@ -27,6 +27,23 @@ export const PAY_BUCKET = {
 
 export const STUCK = { stuck: "תקוע", onTime: "בזמן" } as const;
 
+/**
+ * Marker line written to "הערות לבדיקה" when the AI check of an uploaded tax receipt fails
+ * (wrong document, wrong invoice, wrong amount). While it is there the invoice does not count as
+ * closed: the dashboard shows it as "paid – receipt missing" so accounts follow up with the supplier.
+ */
+export const RECEIPT_FLAG = "⚠️ חשבונית המס קבלה לבדיקה";
+
+export const receiptNeedsReview = (d: Pick<InvoiceDetails, "notes">) => !!d.notes?.includes(RECEIPT_FLAG);
+
+/** Notes with any old receipt-check line removed and, when there are issues, a fresh one added. */
+export function withReceiptFlag(notes: string | null, issues: string[] | null): string {
+  const kept = (notes ?? "").split("\n").filter((l) => !l.startsWith(RECEIPT_FLAG)).join("\n").trim();
+  if (!issues?.length) return kept;
+  const line = `${RECEIPT_FLAG}: ${issues.join("; ")}`;
+  return kept ? `${kept}\n${line}` : line;
+}
+
 /** How long an invoice may sit in each stage before it counts as stuck. */
 export const STUCK_RULES = {
   /** Same threshold as the approver reminder. */
@@ -47,7 +64,7 @@ const monthIndex = (d: Date) => d.getUTCFullYear() * 12 + d.getUTCMonth();
 export function payBucketOf(d: InvoiceDetails, today: Date): string {
   switch (d.statusCode) {
     case "paid_receipt_received":
-      return PAY_BUCKET.closed;
+      return receiptNeedsReview(d) ? PAY_BUCKET.paidMissingReceipt : PAY_BUCKET.closed;
     case "paid_awaiting_receipt":
       return PAY_BUCKET.paidMissingReceipt;
     case "duplicate":
@@ -79,6 +96,9 @@ export function stuckFlagOf(d: InvoiceDetails, today: Date): string | null {
       const due = parseIsoDate(d.dueDate);
       return flag(!!due && due < today);
     }
+    case "paid_receipt_received":
+      // closed – unless the uploaded receipt failed the check and is waiting for accounts
+      return receiptNeedsReview(d) ? flag(!!since && businessDaysElapsed(since, today) >= STUCK_RULES.handlingBusinessDays) : null;
     case "paid_awaiting_receipt": {
       const asked = parseIsoDate(d.receiptRequestedAt) ?? since;
       return flag(!!asked && daysBetween(asked, today) >= STUCK_RULES.receiptDays);

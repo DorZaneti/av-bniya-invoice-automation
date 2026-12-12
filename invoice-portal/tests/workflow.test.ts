@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { decide, onPaid, reminderDue, requestApproval, runReminders, submitReceipt, WorkflowError } from "../src/lib/workflow/actions";
-import { dashboardChanges, PAY_BUCKET, payBucketOf, refreshDashboard, STUCK, stuckFlagOf } from "../src/lib/workflow/dashboard";
+import { dashboardChanges, PAY_BUCKET, payBucketOf, RECEIPT_FLAG, refreshDashboard, STUCK, stuckFlagOf, withReceiptFlag } from "../src/lib/workflow/dashboard";
 import { hashToken, looksLikeToken, newToken } from "../src/lib/workflow/tokens";
 import { statusCodeOfLabel } from "../src/lib/workflow/store";
 import { STATUS_LABELS } from "../src/lib/config";
@@ -205,6 +205,20 @@ describe("management dashboard columns", () => {
     expect(payBucketOf(inv({ statusCode: "paid_receipt_received" }), today)).toBe(PAY_BUCKET.closed);
     expect(payBucketOf(inv({ statusCode: "duplicate" }), today)).toBe(PAY_BUCKET.notPayable);
     expect(payBucketOf(inv({ statusCode: "rejected" }), today)).toBe(PAY_BUCKET.notPayable);
+  });
+  it("keeps a receipt that failed the AI check out of 'closed'", () => {
+    const notes = withReceiptFlag("הערה קודמת", ["סוג המסמך שזוהה: חשבונית מס (ולא חשבונית מס קבלה)"]);
+    expect(notes).toContain("הערה קודמת");
+    expect(notes).toContain(RECEIPT_FLAG);
+    const flagged = inv({ statusCode: "paid_receipt_received", notes, stageEnteredAt: "2026-12-03" });
+    expect(payBucketOf(flagged, today)).toBe(PAY_BUCKET.paidMissingReceipt);
+    expect(stuckFlagOf(flagged, today)).toBe(STUCK.stuck);
+    // a later receipt that passes clears the flag and closes the file
+    const cleared = withReceiptFlag(notes, null);
+    expect(cleared).toBe("הערה קודמת");
+    expect(payBucketOf(inv({ statusCode: "paid_receipt_received", notes: cleared }), today)).toBe(PAY_BUCKET.closed);
+    expect(stuckFlagOf(inv({ statusCode: "paid_receipt_received", notes: cleared }), today)).toBeNull();
+    expect(withReceiptFlag(null, ["x"])).toBe(`${RECEIPT_FLAG}: x`);
   });
   it("flags stuck invoices per stage", () => {
     // 2026-12-03 (Thu) → 12-09 (Wed): Sun, Mon, Tue, Wed = 4 business days

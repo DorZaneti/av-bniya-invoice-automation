@@ -1,6 +1,7 @@
 import { NextResponse, after } from "next/server";
 import { submitReceipt, WorkflowError } from "@/lib/workflow/actions";
-import { syncDashboardItem } from "@/lib/workflow/dashboard";
+import { syncDashboardItem, withReceiptFlag } from "@/lib/workflow/dashboard";
+import { INVOICE_COLS } from "@/lib/monday/ids";
 import { invoiceByToken, workflowDeps } from "@/lib/workflow/server";
 import { CLAUDE_MODEL_FAST } from "@/lib/config";
 import { extractInvoices, mediaTypeFromFileName } from "@/lib/agent/extract";
@@ -40,7 +41,8 @@ export async function POST(req: Request) {
   }
 
   // After the response: the AI agent checks the document really is the tax receipt for THIS payment.
-  // It never blocks the supplier – it only adds a ✅ / ⚠️ note to the item for accounts.
+  // It never blocks the supplier: it adds a ✅ / ⚠️ note, and a failed check puts the invoice back
+  // on the dashboard as "paid – receipt missing" (with the reason in הערות לבדיקה) for accounts to follow up.
   after(() => verifyReceipt(invoice, data.toString("base64"), mediaType, file.name).catch(() => {}));
   return NextResponse.json({ ok: true });
 }
@@ -63,4 +65,7 @@ async function verifyReceipt(inv: InvoiceDetails, base64: string, mediaType: Non
     inv.itemId,
     issues.length ? `⚠️ בדיקת AI של חשבונית המס קבלה:\n• ${issues.join("\n• ")}` : `✅ בדיקת AI: חשבונית המס קבלה תואמת לחשבונית ${inv.invoiceNumber} ולסכום ששולם.`,
   );
+  const notes = withReceiptFlag(inv.notes, issues.length ? issues : null);
+  if (notes !== (inv.notes ?? "").trim()) await deps.store.update(inv.itemId, { [INVOICE_COLS.notes]: { text: notes } });
+  await syncDashboardItem(deps, inv.itemId);
 }
