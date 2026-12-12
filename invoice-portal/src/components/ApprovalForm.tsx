@@ -17,6 +17,8 @@ export function ApprovalForm({ token, stageLabel }: { token: string; stageLabel:
       });
       const json = (await res.json()) as { ok: boolean; error?: string; status?: string };
       if (!json.ok) return setState({ kind: "error", text: json.error ?? "אירעה שגיאה" });
+      // the token is now spent, so the file link on this page would no longer work
+      document.querySelectorAll("[data-file-link]").forEach((el) => el.remove());
       setState({
         kind: "done",
         text: decision === "approve" ? `החשבונית אושרה ✔ הסטטוס עודכן ל"${json.status}".` : "החשבונית נדחתה והוחזרה לטיפול עם הסיבה שציינת.",

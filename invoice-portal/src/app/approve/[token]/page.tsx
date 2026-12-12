@@ -22,7 +22,7 @@ export default async function ApprovePage({ params }: { params: Promise<{ token:
         <h1>{d.supplierName ?? "ספק"} – חשבונית {d.invoiceNumber ?? ""}</h1>
         <p className="sub">
           {stage === "pm" ? "נא לוודא שהחשבונית תואמת לעבודה שבוצעה בפרויקט." : "מנהל הפרויקט אישר. נדרש אישור הנהלה סופי לפני תשלום."}{" "}
-          {d.invoiceAssetId && <a className="link" href={`/api/file/${token}`} target="_blank" rel="noreferrer">צפייה בקובץ החשבונית ↗</a>}
+          {d.invoiceAssetId && <a className="link" data-file-link href={`/api/file/${token}`} target="_blank" rel="noreferrer">צפייה בקובץ החשבונית ↗</a>}
         </p>
         <InvoiceSummary d={d} />
       </div>
