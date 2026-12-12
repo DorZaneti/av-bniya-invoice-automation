@@ -17,6 +17,8 @@ export interface WorkflowDeps {
   store: WorkflowStore;
   notifier: Notifier;
   now?: Date;
+  /** pause before the single email retry (tests pass 0) */
+  retryDelayMs?: number;
 }
 
 export type Stage = "pm" | "mgmt";
@@ -33,7 +35,13 @@ export const stageOf = (d: InvoiceDetails): Stage | null =>
   d.statusCode === "pending_pm" ? "pm" : d.statusCode === "pending_mgmt" ? "mgmt" : null;
 
 async function send(deps: WorkflowDeps, d: InvoiceDetails, email: Omit<OutgoingEmail, "itemId" | "itemName">) {
-  const res = await deps.notifier.send({ ...email, itemId: d.itemId, itemName: d.name });
+  const msg = { ...email, itemId: d.itemId, itemName: d.name };
+  let res = await deps.notifier.send(msg);
+  if (!res.sent) {
+    // one retry for a transient failure (Make / Gmail hiccup) before we record it as failed
+    await new Promise((r) => setTimeout(r, deps.retryDelayMs ?? 2000));
+    res = await deps.notifier.send(msg);
+  }
   if (!res.sent) {
     await deps.store
       .log({ title: `שליחת מייל נכשלה: ${d.name}`, level: "שגיאה", type: "כשל API", details: `${email.type} → ${email.to}: ${res.error}`, relatedItemId: d.itemId })
@@ -163,8 +171,13 @@ export async function onPaid(deps: WorkflowDeps, itemId: string, reminder = 0) {
   }
   const link = `${WORKFLOW.appUrl()}/upload/${token}`;
   const { subject, html } = paymentNoticeEmail(view, link, reminder);
+  if (!reminder && !d.paymentReference) {
+    // never block the supplier email on this, but make the gap visible to accounts
+    await deps.store.addUpdate(itemId, "⚠️ חסרה אסמכתת תשלום – יש להשלים בעמודה \"אסמכתת תשלום\" (המייל לספק נשלח בכל זאת).");
+  }
   const sent = await send(deps, d, { type: reminder ? "receipt_reminder" : "payment_notice", to: d.supplierEmail, subject, html });
-  if (!reminder) await deps.store.addUpdate(itemId, `💸 סומן "שולם". נשלח לספק (${d.supplierEmail}) אישור תשלום וקישור להעלאת חשבונית מס קבלה.`);
+  // record success only when the email really went out; a failure is already logged by send()
+  if (!reminder && sent) await deps.store.addUpdate(itemId, `💸 סומן "שולם". נשלח לספק (${d.supplierEmail}) אישור תשלום וקישור להעלאת חשבונית מס קבלה.`);
   return { sent };
 }
 

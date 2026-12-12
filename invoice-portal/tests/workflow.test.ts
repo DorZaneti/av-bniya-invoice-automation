@@ -56,12 +56,21 @@ class FakeStore implements WorkflowStore {
 class FakeNotifier implements Notifier {
   sent: OutgoingEmail[] = [];
   fail = false;
-  async send(e: OutgoingEmail) { if (this.fail) return { sent: false, error: "down" }; this.sent.push(e); return { sent: true }; }
+  /** fail only the next N attempts (transient outage) */
+  failNext = 0;
+  attempts = 0;
+  async send(e: OutgoingEmail) {
+    this.attempts++;
+    if (this.fail) return { sent: false, error: "down" };
+    if (this.failNext > 0) { this.failNext--; return { sent: false, error: "timeout" }; }
+    this.sent.push(e);
+    return { sent: true };
+  }
 }
 
 const linkToken = (html: string) => /\/(approve|upload)\/([A-Za-z0-9_-]+)/.exec(html)![2];
 let store: FakeStore, notifier: FakeNotifier;
-const deps = () => ({ store, notifier, now: new Date("2026-12-09T08:00:00Z") });
+const deps = () => ({ store, notifier, now: new Date("2026-12-09T08:00:00Z"), retryDelayMs: 0 });
 
 beforeEach(() => {
   store = new FakeStore();
@@ -141,6 +150,30 @@ describe("payment → tax receipt", () => {
     expect(notifier.sent[0].html).toContain("העברה 5521");
     expect(await onPaid(deps(), "1")).toEqual({ skipped: "already requested" });
     expect(notifier.sent).toHaveLength(1);
+  });
+
+  it("a transient email failure is retried once and succeeds", async () => {
+    notifier.failNext = 1;
+    expect(await onPaid(deps(), "1")).toEqual({ sent: true });
+    expect(notifier.attempts).toBe(2);
+    expect(store.logs).toHaveLength(0);
+    expect(store.updates.some((u) => u.startsWith("💸"))).toBe(true);
+  });
+
+  it("a failed payment email is not recorded as sent", async () => {
+    notifier.fail = true;
+    expect(await onPaid(deps(), "1")).toEqual({ sent: false });
+    expect(notifier.attempts).toBe(2);
+    expect(store.logs[0]).toMatchObject({ level: "שגיאה", type: "כשל API" });
+    expect(store.updates.some((u) => u.startsWith("💸"))).toBe(false);
+    expect(store.updates.some((u) => u.includes("לא נשלח"))).toBe(true);
+  });
+
+  it("missing payment reference: warns accounts but still emails the supplier", async () => {
+    store.items.set("1", inv({ statusLabel: STATUS_LABELS.paid_awaiting_receipt, statusCode: "paid_awaiting_receipt", paymentReference: null }));
+    await onPaid(deps(), "1");
+    expect(notifier.sent[0]).toMatchObject({ type: "payment_notice" });
+    expect(store.updates.some((u) => u.includes("חסרה אסמכתת תשלום"))).toBe(true);
   });
 
   it("upload closes the item and kills the link", async () => {

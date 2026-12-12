@@ -63,7 +63,7 @@ async function verifyReceipt(inv: InvoiceDetails, base64: string, mediaType: Non
   }
   await deps.store.addUpdate(
     inv.itemId,
-    issues.length ? `⚠️ בדיקת AI של חשבונית המס קבלה:\n• ${issues.join("\n• ")}` : `✅ בדיקת AI: חשבונית המס קבלה תואמת לחשבונית ${inv.invoiceNumber} ולסכום ששולם.`,
+    issues.length ? `⚠️ בדיקת AI של חשבונית המס קבלה:\n• ${issues.join("\n• ")}\n\nלשליחת קישור חדש לספק: לשנות את הסטטוס ל"שולם – ממתין לחשבונית מס קבלה".` : `✅ בדיקת AI: חשבונית המס קבלה תואמת לחשבונית ${inv.invoiceNumber} ולסכום ששולם.`,
   );
   const notes = withReceiptFlag(inv.notes, issues.length ? issues : null);
   if (notes !== (inv.notes ?? "").trim()) await deps.store.update(inv.itemId, { [INVOICE_COLS.notes]: { text: notes } });
