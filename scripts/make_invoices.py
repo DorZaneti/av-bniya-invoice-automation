@@ -236,6 +236,14 @@ INVOICES = [
     dict(file="50_beton-hasharon_10590_cascade-high-amount.pdf", sup="beton", title="חשבונית מס", number="10590", date="08/12/2026",
          project="פרויקט P-101 מגדלי הים – נתניה", allocation="204914203",
          lines=[("בטון ב-40 – יציקת רצפה קומה 9", "מ\"ק", 120, 455), ("משאבת בטון – יום", "יום", 2, 1850)]),
+    # ---------- set 4: a fresh invoice + its tax-invoice-receipt for the live end-to-end demo ----------
+    dict(file="51_manofei-hagalil_3450_demo.pdf", sup="manofim", title="חשבונית מס", number="3450", date="10/12/2026",
+         project="פרויקט P-101 מגדלי הים – נתניה", allocation="204915377",
+         lines=[("השכרת מנוף 50 טון – יום עבודה", "יום", 3, 2600), ("מפעיל מנוף", "יום", 3, 950), ("הובלת מנוף לאתר", "יח'", 1, 1200)]),
+    dict(file="52_manofei-hagalil_tax-receipt_for_3450.pdf", sup="manofim", title="חשבונית מס קבלה", number="3471",
+         date="12/12/2026", project="פרויקט P-101 מגדלי הים – נתניה", allocation="204915377", ref="בגין חשבונית מס 3450",
+         receipt=("העברה בנקאית", "12/12/2026"),
+         lines=[("השכרת מנוף 50 טון – יום עבודה", "יום", 3, 2600), ("מפעיל מנוף", "יום", 3, 950), ("הובלת מנוף לאתר", "יח'", 1, 1200)]),
 ]
 
 
