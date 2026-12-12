@@ -23,7 +23,7 @@ src/app/upload/[token]            דף העלאת חשבונית מס קבלה �
 src/app/api/monday/webhook        monday → "שולם": שולח לספק אישור תשלום וקישור העלאה
 src/app/api/cron/reminders        Vercel Cron (א'–ה' 08:00): תזכורות אחרי 3 ימי עבודה / 7 ימים
 src/app/api/approvals/request     שליחה חוזרת של קישור אישור (x-intake-secret)
-tests/                            101 בדיקות יחידה (ולידציה, מדרג, קליטה, תהליך העבודה, דשבורד, חותמת)
+tests/                            102 בדיקות יחידה (ולידציה, מדרג, קליטה, תהליך העבודה, דשבורד, חותמת)
 scripts/eval.ts                   הערכת הסוכן על חשבוניות הדמו
 eval/expected.json                התשובות הנכונות (ground truth)
 eval/context.json                 צילום מצב של monday (ספקים ופרויקטים) עבור ההערכה
