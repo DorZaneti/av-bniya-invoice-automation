@@ -41,5 +41,7 @@ export const STATUS_LABELS = {
   pending_payment: "ממתין לתשלום",
   paid_awaiting_receipt: "שולם – ממתין לחשבונית מס קבלה",
   paid_receipt_received: "שולם – התקבלה חשבונית מס קבלה",
+  /** the supplier uploaded something, but the AI check of it failed (wrong document / amount / check error) */
+  paid_receipt_review: "שולם – קבלה לבדיקה",
 } as const;
 export type StatusCode = keyof typeof STATUS_LABELS;

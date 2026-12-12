@@ -15,7 +15,7 @@ function authorized(req: Request) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-const APPROVED = new Set(["pending_payment", "paid_awaiting_receipt", "paid_receipt_received"]);
+const APPROVED = new Set(["pending_payment", "paid_awaiting_receipt", "paid_receipt_received", "paid_receipt_review"]);
 
 /**
  * POST /api/watermark { itemId } (header x-intake-secret)

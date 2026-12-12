@@ -65,6 +65,8 @@ export function payBucketOf(d: InvoiceDetails, today: Date): string {
   switch (d.statusCode) {
     case "paid_receipt_received":
       return receiptNeedsReview(d) ? PAY_BUCKET.paidMissingReceipt : PAY_BUCKET.closed;
+    case "paid_receipt_review":
+      return PAY_BUCKET.paidMissingReceipt;
     case "paid_awaiting_receipt":
       return PAY_BUCKET.paidMissingReceipt;
     case "duplicate":
@@ -96,6 +98,8 @@ export function stuckFlagOf(d: InvoiceDetails, today: Date): string | null {
       const due = parseIsoDate(d.dueDate);
       return flag(!!due && due < today);
     }
+    case "paid_receipt_review":
+      return flag(!!since && businessDaysElapsed(since, today) >= STUCK_RULES.handlingBusinessDays);
     case "paid_receipt_received":
       // closed – unless the uploaded receipt failed the check and is waiting for accounts
       return receiptNeedsReview(d) ? flag(!!since && businessDaysElapsed(since, today) >= STUCK_RULES.handlingBusinessDays) : null;

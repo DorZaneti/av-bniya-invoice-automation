@@ -262,6 +262,12 @@ describe("management dashboard columns", () => {
     expect(stuckFlagOf(inv({ statusCode: "paid_receipt_received", notes: cleared }), today)).toBeNull();
     expect(withReceiptFlag(null, ["x"])).toBe(`${RECEIPT_FLAG}: x`);
   });
+  it("a receipt under review is paid but not closed, and goes stuck if nobody handles it", () => {
+    const d = inv({ statusLabel: STATUS_LABELS.paid_receipt_review, statusCode: "paid_receipt_review", stageEnteredAt: "2026-12-03" });
+    expect(payBucketOf(d, today)).toBe(PAY_BUCKET.paidMissingReceipt);
+    expect(stuckFlagOf(d, today)).toBe(STUCK.stuck);
+    expect(stuckFlagOf({ ...d, stageEnteredAt: "2026-12-09" }, today)).toBe(STUCK.onTime);
+  });
   it("flags stuck invoices per stage", () => {
     // 2026-12-03 (Thu) → 12-09 (Wed): Sun, Mon, Tue, Wed = 4 business days
     expect(stuckFlagOf(inv({ statusCode: "pending_pm", stageEnteredAt: "2026-12-03" }), today)).toBe(STUCK.stuck);

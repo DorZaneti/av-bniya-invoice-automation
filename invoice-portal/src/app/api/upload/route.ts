@@ -2,6 +2,8 @@ import { NextResponse, after } from "next/server";
 import { submitReceipt, WorkflowError } from "@/lib/workflow/actions";
 import { syncDashboardItem, withReceiptFlag } from "@/lib/workflow/dashboard";
 import { INVOICE_COLS } from "@/lib/monday/ids";
+import { STATUS_LABELS } from "@/lib/config";
+import { toIso, todayInIsrael } from "@/lib/validation/dates";
 import { invoiceByToken, workflowDeps } from "@/lib/workflow/server";
 import { CLAUDE_MODEL_FAST } from "@/lib/config";
 import { extractInvoices, mediaTypeFromFileName } from "@/lib/agent/extract";
@@ -66,7 +68,10 @@ async function verifyReceipt(inv: InvoiceDetails, base64: string, mediaType: Non
     issues.length ? `⚠️ בדיקת AI של חשבונית המס קבלה:\n• ${issues.join("\n• ")}\n\nלשליחת קישור חדש לספק: לשנות את הסטטוס ל"שולם – ממתין לחשבונית מס קבלה".` : `✅ בדיקת AI: חשבונית המס קבלה תואמת לחשבונית ${inv.invoiceNumber} ולסכום ששולם.`,
   );
   const notes = withReceiptFlag(inv.notes, issues.length ? issues : null);
-  if (notes !== (inv.notes ?? "").trim()) await deps.store.update(inv.itemId, { [INVOICE_COLS.notes]: { text: notes } });
+  const cv: Record<string, unknown> = {};
+  if (notes !== (inv.notes ?? "").trim()) cv[INVOICE_COLS.notes] = { text: notes };
+  if (issues.length) Object.assign(cv, reviewStatus());
+  if (Object.keys(cv).length) await deps.store.update(inv.itemId, cv);
   await syncDashboardItem(deps, inv.itemId);
 }
 
@@ -78,6 +83,14 @@ async function receiptCheckFailed(inv: InvoiceDetails, err: unknown) {
     .log({ title: `בדיקת קבלה נכשלה: ${inv.name}`, level: "אזהרה", type: "כשל API", details: (err as Error)?.message ?? String(err), relatedItemId: inv.itemId })
     .catch(() => {});
   await deps.store.addUpdate(inv.itemId, `⚠️ ${reason}.`).catch(() => {});
-  await deps.store.update(inv.itemId, { [INVOICE_COLS.notes]: { text: withReceiptFlag(inv.notes, [reason]) } }).catch(() => {});
+  await deps.store.update(inv.itemId, { [INVOICE_COLS.notes]: { text: withReceiptFlag(inv.notes, [reason]) }, ...reviewStatus() }).catch(() => {});
   await syncDashboardItem(deps, inv.itemId).catch(() => {});
+}
+
+/** The file is not closed: status "שולם – קבלה לבדיקה" until accounts handle it (a new link = set back to "שולם – ממתין…"). */
+function reviewStatus() {
+  return {
+    [INVOICE_COLS.status]: { label: STATUS_LABELS.paid_receipt_review },
+    [INVOICE_COLS.stageEnteredAt]: { date: toIso(todayInIsrael()) },
+  };
 }
