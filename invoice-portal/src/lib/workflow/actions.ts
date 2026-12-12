@@ -228,8 +228,12 @@ export async function runReminders(deps: WorkflowDeps) {
     if (!due) continue;
     try {
       const r = due.kind === "approval" ? await requestApproval(deps, d.itemId, due.n) : await onPaid(deps, d.itemId, due.n);
-      if ("sent" in r && r.sent) sent.push(`${d.name} (${due.kind} #${due.n})`);
-      else failed.push(d.name);
+      if (!("sent" in r && r.sent)) {
+        // send() already logged the failure as an error – don't also log "reminder sent"
+        failed.push(d.name);
+        continue;
+      }
+      sent.push(`${d.name} (${due.kind} #${due.n})`);
       await deps.store.log({
         title: `תזכורת ${due.n} – ${d.name}`,
         level: "מידע",

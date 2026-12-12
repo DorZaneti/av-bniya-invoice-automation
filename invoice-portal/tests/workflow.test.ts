@@ -221,6 +221,15 @@ describe("reminders", () => {
     expect(store.items.get("1")!.approvalReminders).toBe(1);
     expect(store.logs.some((l) => l.type === "תזכורת נשלחה")).toBe(true);
   });
+  it("a reminder that fails to send is logged as an error, not as 'reminder sent'", async () => {
+    notifier.fail = true;
+    store.items.set("1", inv({ stageEnteredAt: "2026-12-01" }));
+    const r = await runReminders(deps());
+    expect(r.sent).toHaveLength(0);
+    expect(r.failed).toHaveLength(1);
+    expect(store.logs.some((l) => l.type === "תזכורת נשלחה")).toBe(false);
+    expect(store.logs.some((l) => l.level === "שגיאה" && l.type === "כשל API")).toBe(true);
+  });
 });
 
 describe("management dashboard columns", () => {

@@ -43,7 +43,7 @@ export async function POST(req: Request) {
   // After the response: the AI agent checks the document really is the tax receipt for THIS payment.
   // It never blocks the supplier: it adds a ✅ / ⚠️ note, and a failed check puts the invoice back
   // on the dashboard as "paid – receipt missing" (with the reason in הערות לבדיקה) for accounts to follow up.
-  after(() => verifyReceipt(invoice, data.toString("base64"), mediaType, file.name).catch(() => {}));
+  after(() => verifyReceipt(invoice, data.toString("base64"), mediaType, file.name).catch((err) => receiptCheckFailed(invoice, err)));
   return NextResponse.json({ ok: true });
 }
 
@@ -68,4 +68,16 @@ async function verifyReceipt(inv: InvoiceDetails, base64: string, mediaType: Non
   const notes = withReceiptFlag(inv.notes, issues.length ? issues : null);
   if (notes !== (inv.notes ?? "").trim()) await deps.store.update(inv.itemId, { [INVOICE_COLS.notes]: { text: notes } });
   await syncDashboardItem(deps, inv.itemId);
+}
+
+/** The AI check itself failed (API down, timeout…): never pretend it passed – log it and send the receipt to manual review. */
+async function receiptCheckFailed(inv: InvoiceDetails, err: unknown) {
+  const deps = workflowDeps();
+  const reason = "בדיקת ה-AI של הקבלה לא הושלמה (תקלה טכנית) – יש לבדוק ידנית";
+  await deps.store
+    .log({ title: `בדיקת קבלה נכשלה: ${inv.name}`, level: "אזהרה", type: "כשל API", details: (err as Error)?.message ?? String(err), relatedItemId: inv.itemId })
+    .catch(() => {});
+  await deps.store.addUpdate(inv.itemId, `⚠️ ${reason}.`).catch(() => {});
+  await deps.store.update(inv.itemId, { [INVOICE_COLS.notes]: { text: withReceiptFlag(inv.notes, [reason]) } }).catch(() => {});
+  await syncDashboardItem(deps, inv.itemId).catch(() => {});
 }
