@@ -122,6 +122,8 @@ export function dashboardChanges(d: InvoiceDetails, today: Date): Record<string,
   const cv: Record<string, unknown> = {};
   if ((d.payBucket ?? null) !== s.payBucket) cv[INVOICE_COLS.payBucket] = { label: s.payBucket };
   if ((d.stuckFlag ?? null) !== s.stuckFlag) cv[INVOICE_COLS.stuckFlag] = s.stuckFlag ? { label: s.stuckFlag } : {};
+  // keep the plain-text supplier name in step with the linked supplier (also after a manual re-link)
+  if (d.supplierName && d.supplierNameText !== undefined && d.supplierNameText !== d.supplierName) cv[INVOICE_COLS.supplierName] = d.supplierName;
   return Object.keys(cv).length ? cv : null;
 }
 

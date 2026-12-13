@@ -24,6 +24,8 @@ export const INVOICE_COLS = {
   pmApproval: "pm_approval",
   mgmtApproval: "mgmt_approval",
   supplier: "supplier",
+  /** plain-text supplier name (from the supplier card) – lets dashboard widgets group by supplier */
+  supplierName: "supplier_name",
   project: "project",
   invoiceFile: "invoice_file",
   invoiceNumber: "invoice_number",

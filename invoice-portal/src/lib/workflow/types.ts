@@ -41,6 +41,8 @@ export interface InvoiceDetails {
   /** Current dashboard columns (computed by code, see dashboard.ts). */
   payBucket?: string | null;
   stuckFlag?: string | null;
+  /** the plain-text "שם ספק" column, kept equal to the linked supplier's name */
+  supplierNameText?: string | null;
   /** Approval timestamps as monday shows them ("2026-12-09 10:03"). */
   pmDecisionAt?: string | null;
   mgmtDecisionAt?: string | null;

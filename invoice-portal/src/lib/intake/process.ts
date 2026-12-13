@@ -104,7 +104,10 @@ function invoiceColumns(
   };
   const set = (k: string, v: unknown) => { if (v !== null && v !== undefined && v !== "") cv[k] = v; };
   if (req.receivedAt) set(INVOICE_COLS.receivedAt, { date: req.receivedAt.slice(0, 10) });
-  if (supplier) cv[INVOICE_COLS.supplier] = { item_ids: [Number(supplier.itemId)] };
+  if (supplier) {
+    cv[INVOICE_COLS.supplier] = { item_ids: [Number(supplier.itemId)] };
+    cv[INVOICE_COLS.supplierName] = supplier.name;
+  }
   if (project) cv[INVOICE_COLS.project] = { item_ids: [Number(project.itemId)] };
   if (d.status === "pending_pm") cv[INVOICE_COLS.pmApproval] = { label: "ממתין" };
   set(INVOICE_COLS.invoiceNumber, doc.invoice_number.value);

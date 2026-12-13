@@ -268,6 +268,11 @@ describe("management dashboard columns", () => {
     expect(stuckFlagOf(d, today)).toBe(STUCK.stuck);
     expect(stuckFlagOf({ ...d, stageEnteredAt: "2026-12-09" }, today)).toBe(STUCK.onTime);
   });
+  it("keeps the plain-text supplier name in step with the linked supplier", () => {
+    const d = inv({ supplierName: "ברזל הצפון בע\"מ", supplierNameText: null, payBucket: PAY_BUCKET.nextMonth });
+    expect(dashboardChanges(d, today)?.supplier_name).toBe("ברזל הצפון בע\"מ");
+    expect(dashboardChanges({ ...d, supplierNameText: "ברזל הצפון בע\"מ" }, today)?.supplier_name).toBeUndefined();
+  });
   it("flags stuck invoices per stage", () => {
     // 2026-12-03 (Thu) → 12-09 (Wed): Sun, Mon, Tue, Wed = 4 business days
     expect(stuckFlagOf(inv({ statusCode: "pending_pm", stageEnteredAt: "2026-12-03" }), today)).toBe(STUCK.stuck);
